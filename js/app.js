@@ -55,7 +55,7 @@ const TYPE_LABELS_EN = {
 const UI = {
   zh: {
     appTitle: '红飘带项目',
-    subtitle: '多路红军星火铺开 · 突破围追堵截 · 最终大会师',
+    subtitle: '多路红军星火铺开 · 突破围追堵截 · 最终大会师 · 延伸至1927–1955',
     routes: '路线', all: '全选', clear: '清空', speed: '速度', editor: '本地数据编辑',
     statsTitle: '动态统计', joinedLabel: '参征人数', lossLabel: '损失人数', victoryLabel: '胜利记录', enemyLabel: '歼俘敌', distanceLabel: '里程推进', durationLabel: '历时',
     statsNote: '统计为史实口径与点位累积结合：参征/损失为约数，歼俘敌只汇总有明确数字的条目。',
@@ -75,7 +75,7 @@ const UI = {
   },
   en: {
     appTitle: 'Red Ribbon Project',
-    subtitle: 'Routes spread out, broke encirclement, and converged in the northwest',
+    subtitle: 'Routes spread out, broke encirclement, converged; sparks extend 1927–1955',
     routes: 'Routes', all: 'All', clear: 'Clear', speed: 'Speed', editor: 'Local Data Editor',
     statsTitle: 'Dynamic Stats', joinedLabel: 'Participants', lossLabel: 'Losses', victoryLabel: 'Victory nodes', enemyLabel: 'Enemy defeated', distanceLabel: 'Mileage', durationLabel: 'Elapsed',
     statsNote: 'Figures combine historical conventions and event-level accumulation. Losses and participants are approximate; enemy defeated only includes nodes with explicit figures.',
@@ -185,8 +185,14 @@ function prepareData() {
   rebuildVisibleEvents(null);
 }
 
+// 默认视图里要可见的“星火”纵队（汤老师点名的四支）。其余 spark_march 早期事件仍归全域。
+const CORE_SPARK_FORCES = new Set(['red_west_route','spark_qiongya','spark_dongbei','spark_dongjiang']);
 function eventPassesFilters(e) {
-  if (scopeMode === 'core' && (e.layer || 'march') !== 'march') return false;
+  if (scopeMode === 'core') {
+    const layer = e.layer || 'march';
+    const isCore = layer === 'march' || (layer === 'spark_march' && CORE_SPARK_FORCES.has(e.forceId));
+    if (!isCore) return false;
+  }
   const cert = String(e.certainty || 'medium').toLowerCase();
   if (evidenceMode === 'high' && cert !== 'high') return false;
   if (evidenceMode === 'verified' && cert === 'low') return false;
@@ -254,9 +260,11 @@ function updateFilterSummary() {
   const hiddenLow = evidenceMode === 'verified'
     ? allNormalizedEvents.filter(e => (scopeMode === 'all' || e.layer === 'march') && e.certainty === 'low').length
     : 0;
+  const coreSpark = scopeMode === 'core' ? sortedEvents.filter(e => CORE_SPARK_FORCES.has(e.forceId)).length : 0;
+  const sparkNote = coreSpark ? (currentLang === 'en' ? ` · incl. ${coreSpark} sparks` : ` · 含星火 ${coreSpark}`) : '';
   const countText = currentLang === 'en'
-    ? `${sortedEvents.length} / ${allNormalizedEvents.length} nodes${hiddenLow ? ` (${hiddenLow} clues hidden)` : ''}`
-    : `当前 ${sortedEvents.length} / ${allNormalizedEvents.length} 节点${hiddenLow ? `（已滤 ${hiddenLow} 条待证线索）` : ''}`;
+    ? `${sortedEvents.length} / ${allNormalizedEvents.length} nodes${sparkNote}${hiddenLow ? ` (${hiddenLow} clues hidden)` : ''}`
+    : `当前 ${sortedEvents.length} / ${allNormalizedEvents.length} 节点${sparkNote}${hiddenLow ? `（已滤 ${hiddenLow} 条待证线索）` : ''}`;
   const hlHtml = highlightedPerson
     ? `<button type="button" class="person-hl-clear" id="clear-person-hl">${escapeHTML(highlightedPerson)} ×</button>`
     : '';
