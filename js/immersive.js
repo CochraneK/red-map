@@ -1,4 +1,4 @@
-﻿import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 
 const DATA_URL = 'data/long_march_events.json';
 const container = document.getElementById('immersive-scene');
@@ -35,9 +35,49 @@ let wheelLock = false;
 let textureLoader;
 const textureCache = new Map();
 
+let webglFailed = false;
+let motionReduced = false;
+let userRequestedFallback = false;
+
+/* 无 WebGL / 减弱动效时，保留静态目录入口，不把观众困在空场景里 */
+function hasWebGL() {
+  try {
+    const probe = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (probe.getContext('webgl') || probe.getContext('experimental-webgl')));
+  } catch (e) { return false; }
+}
+
+function prefersReduced() {
+  return !!(document.body.classList.contains('reduce-motion') ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+}
+
+function showStaticFallback(reason) {
+  webglFailed = true;
+  if (loading) {
+    loading.classList.remove('hidden');
+    loading.innerHTML = '<strong>三维展厅暂不可用</strong><p>' + escapeHTML(reason) + '</p>' +
+      '<p><a href="museum.html#catalog" style="color:#f0bf60;font-weight:800">进入数字博物馆静态资料目录 →</a></p>';
+  }
+  if (container) container.hidden = true;
+  document.getElementById('immersive-index')?.setAttribute('hidden', '');
+  document.querySelectorAll('.walk-controls button').forEach(btn => btn.setAttribute('disabled', ''));
+}
+
+function onMotionChange(event) {
+  motionReduced = !!(event.detail && event.detail.reduced);
+  if (!motionReduced || webglFailed || userRequestedFallback) return;
+  showStaticFallback('已开启「减弱动效」。请在顶部关闭该开关后刷新，或进入静态资料目录。');
+  if (renderer && renderer.domElement) renderer.domElement.style.display = 'none';
+}
+
 init();
 
 async function init() {
+  if (!hasWebGL()) { showStaticFallback('当前浏览器不支持 WebGL。'); return; }
+  motionReduced = prefersReduced();
+  if (motionReduced) { showStaticFallback('已开启「减弱动效」。关闭顶部开关后刷新可进入三维展厅。'); return; }
+  document.addEventListener('redmap:motionchange', onMotionChange);
   try {
     const res = await fetch(`${DATA_URL}?v=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`数据加载失败：${res.status}`);
@@ -68,9 +108,9 @@ function createBoardData() {
     {
       id: 'route',
       mode: 'overview',
-      title: '长征星火路线',
+      title: '红飘带项目路线',
       subtitle: `${data.events.length} 条事件记录 / 多路红军路线`,
-      body: '第一展板保留原 red-map 路线逻辑，作为整座数字博物馆的总入口。',
+      body: '第一展板保留原 red-map 路线逻辑（现属红飘带项目），作为整座数字博物馆的总入口。',
       href: 'museum.html#route',
       action: '进入路线展板',
       accent: '#d33134',
@@ -150,10 +190,10 @@ function setupScene() {
   camera.lookAt(0, 5, -10);
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 760 ? 1 : 1.5));
   renderer.setSize(width, height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = window.innerWidth > 760;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
   portraitOverlay = document.createElement('div');
@@ -809,6 +849,8 @@ function onWheel(event) {
 }
 
 function onKeyDown(event) {
+  if (event.target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName)) return;
+  if (motionReduced || userRequestedFallback) return;
   if (['ArrowDown', 'ArrowRight', 's', 'S', 'w', 'W', 'ArrowUp', 'ArrowLeft'].includes(event.key)) {
     event.preventDefault();
   }
@@ -817,9 +859,6 @@ function onKeyDown(event) {
   }
   if (event.key === 'ArrowUp' || event.key === 'ArrowLeft' || event.key === 'w' || event.key === 'W') {
     goToBoard(currentBoardIndex - 1);
-  }
-  if (event.key === 'Enter') {
-    window.location.href = boards[currentBoardIndex].href;
   }
 }
 

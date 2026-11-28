@@ -1,6 +1,6 @@
-﻿enabled,id,title,titleEn,subtitle,description,theme,sort,primaryExhibitId
+enabled,id,title,titleEn,subtitle,description,theme,sort,primaryExhibitId
 TRUE,foyer,序章 · 为什么出发,Foyer,为什么出发,从中央苏区出发、分路前进到西北会师，建立进入展馆的叙事主线。,intro,10,ex_intro_names
-TRUE,route,视角一 · 长征路线全景,Hall 1: Route Panorama,red-map 路线展板,以现有交互地图作为核心展板，连接路线、事件、人物和会师时刻。,map,20,ex_route_map
+TRUE,route,视角一 · 长征路线全景,Hall 1: Route Panorama,红飘带项目路线展板,以现有交互地图作为核心展板，连接路线、事件、人物和会师时刻。,map,20,ex_route_map
 TRUE,martyrs,视角二 · 英烈画像墙,Hall 2: Martyrs Portrait Wall,让名字重新拥有面容,以英烈名录、画像、牺牲地点和人物时间线组织烈士展板。,martyrs,30,ex_martyr_wall
 TRUE,persons,视角三 · 人物生命时间线,Hall 3: Personal Timelines,从宏大路线回到具体的人,将人物与事件条目关联，展示每个人在长征叙事中的发展轨迹。,people,40,ex_person_timelines
 TRUE,costs,视角四 · 暗线代价,Hall 4: Hidden Costs,胜利背后的牺牲如何被看见,从牺牲事件、损失口径与家庭离散进入长征的隐痛层。,costs,45,ex_costs_hidden_line

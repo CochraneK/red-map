@@ -9,6 +9,8 @@ sync.
 from __future__ import annotations
 
 import csv
+from collections import defaultdict
+from datetime import date
 import json
 import math
 import re
@@ -16,7 +18,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections import defaultdict
 from pathlib import Path
 
 
@@ -31,6 +32,12 @@ VALID_EVENT_TYPES = {"战斗", "行军", "决策", "渡险", "会师", "牺牲",
 # 经人工考据核验的真实长距离跨越（>300km）白名单：(prev_event_id, next_event_id)
 ALLOWED_MARCH_JUMPS = {
     ("r2_19360328_wumeng", "r2_19360425_shigu"),  # 红二、六军团1936年3月28日至4月25日横穿滇中至石鼓（28天392km）
+    ("sha_19360415_shenfu_committee", "sha_19360731_west_expansion"),  # 神府特区成立(陕北神木)与西征战果(陇东环县)是两独立事件，按时间相邻非连续行军
+}
+# 经人工核验的 >180 天相邻节点间隔（2026-05-28会议1.4/1.6：不能一下跳小半年）
+ALLOWED_MARCH_TIME_GAPS = {
+    ("steam_r2_19350415_0cfa8218", "r2_19351101_hejiesheng_birth"),  # 红二方面军4月转战至11月贺捷生出生，中间节点待补
+    ("sha_19360414_liuzhidan_death", "sha_19361022_landingpoint"),   # 刘志丹牺牲至10月落脚点确立，中间节点待补
 }
 GENERIC_LICENSE_VALUES = {
     "",
@@ -178,6 +185,37 @@ def check_march_route_jumps(data: dict) -> None:
     if bad:
         raise RuntimeError(f"核心行军层存在 {len(bad)} 处未授权 >300km 异常跳点：\n  " + "\n  ".join(bad[:10]))
     print(f"[OK] core march layer has 0 abnormal jumps (>300km); whitelisted genuine spans: {whitelisted}")
+
+
+def check_march_time_gaps(data: dict) -> None:
+    """2026-05-28会议1.4/1.6：行军层相邻节点时间跨度 >180 天需白名单。"""
+    print("[CHECK] core march route time-window continuity (>180d gate)")
+    enemy_ids = {s["id"] for s in data.get("subjects", []) if s.get("isEnemy")}
+    by_force = defaultdict(list)
+    for ev in data.get("events", []):
+        if ev.get("layer", "march") != "march" or ev.get("forceId") in enemy_ids:
+            continue
+        by_force[ev["forceId"]].append(ev)
+    bad = []
+    ok = 0
+    for fid, evs in sorted(by_force.items()):
+        evs.sort(key=lambda e: (e["date"], int(e.get("sequence") or 0), e["id"]))
+        for a, b in zip(evs, evs[1:]):
+            try:
+                da = date(int(a["date"][:4]), int(a["date"][5:7]), int(a["date"][8:10]))
+                db = date(int(b["date"][:4]), int(b["date"][5:7]), int(b["date"][8:10]))
+            except (ValueError, IndexError):
+                continue
+            days = (db - da).days
+            if days <= 180:
+                continue
+            if (a["id"], b["id"]) in ALLOWED_MARCH_TIME_GAPS:
+                ok += 1
+                continue
+            bad.append(f"{fid} {days}d: {a['id']}({a['date']}) -> {b['id']}({b['date']})")
+    if bad:
+        raise RuntimeError(f"核心行军层存在 {len(bad)} 处未授权 >180 天时间跳点：\n  " + "\n  ".join(bad[:10]))
+    print(f"[OK] core march layer has 0 unauthorized >180d gaps; reviewed exceptions: {ok}")
 
 
 def check_subjects_and_sources_hygiene() -> None:
@@ -390,6 +428,23 @@ def check_inline_handlers_removed() -> None:
     print("[OK] admin actions use delegated listeners")
 
 
+def check_review_ledger(data: dict) -> None:
+    """核验台账门禁：判定"入库"的候选必须有对应发布事件（闭环审计）。"""
+    print("[CHECK] review ledger integrity (candidate decisions -> published events)")
+    ledger = ROOT / "research_private" / "book_candidates" / "review_ledger.csv"
+    if not ledger.exists():
+        print("[OK] no review ledger yet (optional)")
+        return
+    with open(ledger, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    event_ids = {e["id"] for e in data.get("events", [])}
+    bad = [r["candidateId"] for r in rows
+           if r.get("decision") == "入库" and r.get("eventId") not in event_ids]
+    if bad:
+        raise RuntimeError(f"核验台账判定入库但事件不存在：{bad[:10]}")
+    print(f"[OK] review ledger has {len(rows)} decisions, all '入库' rows resolve to published events")
+
+
 def check_translation_placeholders(data: dict) -> None:
     print("[CHECK] English placeholder fields")
     placeholders = [
@@ -416,10 +471,12 @@ def main() -> int:
         check_subjects_and_sources_hygiene()
         check_event_schema_and_cleanliness()
         check_march_route_jumps(data)
+        check_march_time_gaps(data)
         check_source_provenance_policy()
         check_non_authoritative_certainty()
         check_visual_asset_provenance()
         check_gazetteer_integrity()
+        check_review_ledger(data)
         check_translation_placeholders(data)
     except Exception as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)

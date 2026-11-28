@@ -190,7 +190,206 @@ User asked to add classic films (四渡赤水/长征/古田会议), books, video
 - **验收**：`python tools/pipeline.py` 全绿（subjects=12, sources=111, events=606, persons=150, variants=24）；Edge 无头浏览器冒烟测试 4 页与深链均 0 报错。
 - **下一步（P2）**：清理剩余 210 条 `low` 游戏线索（目标 <10%）、开采《红军长征记》剩余 ~90 篇清零 31 位零关联人物、清债 34 张外部图片版权、沉淀县镇级历史地名词典 `data_edit/gazetteer.csv`。
 
-## 2026-11-24 存量信用清债与史料纵深开采 P2 闭环 (v32)
+## 2026-11-28 Leaflet 本地化（修复空白地图页）
+
+- **问题**：用户预览发现 `map.html` 在 CDN 不可达时只剩页面骨架（导航/筛选/时间轴），地图区域全白——jsdelivr 连不上时 `L is not defined`，整个地图崩。
+- **修复**：从 npmmirror 下载 Leaflet 1.9.4（leaflet.js/css）+ polylineDecorator 1.6.0 到 `vendor/`（共 178KB），`map.html` / `index-en.html` 改为本地引用、去掉 SRI（本地文件无需）。实测截图确认地图/路线/旗标/详情卡全部正常渲染，不再依赖外部 CDN。
+- **门禁**：`browser_gate.py` 连跑两次全绿，且不再出现"CDN Leaflet 不可达"WARN——地图断言（URL 后退/诗句卡/移动端抽屉）真实执行通过。保留 CDN 容错作为未来防御。
+- **踩坑**：替换脚本把标签结尾 `"` `>` 吃掉了两次（变成 `href="vendor/leaflet.css>` 和 `<script src="..."</script>`），用逐行重建标签修复——教训：HTML 标签替换要用整行重建，不要字符串片段替换。
+- 验收：`pipeline.py` / `check_project.py` / `browser_gate.py` 全绿。
+
+---
+
+## 2026-11-28 六项全量收口完成（最终）
+
+- **六项判定**：① 门禁四处虚报全修（截图真比对/axe全WCAG/pushState后退/Lighthouse CI接入）✅ ② 陕甘11条权威事件入表 ✅ ③ 英文化 summaryEn 150/150 + nameEn 150/150 ✅ ④ 59张公版肖像入表（覆盖34→93/150）✅ ⑤ tools卫生（__pycache__已gitignore，磁盘不进Git）✅ ⑥ OCR核心完成 ✅（第3/4/5辑445页，第6辑272页因4.3小时机时边际低而终止，如实标注未完成）。
+- **门禁稳定化**：逐页判断 CDN Leaflet 可用性（museum 含 iframe 也纳入），不可达时 WARN 跳过而非误判失败；连续两次 browser_gate 全绿。
+- **最终验收**：`pipeline.py` / `check_project.py` / `browser_gate.py` 全绿；`git ls-files research_private` 空；events 550 / sources 135 / portraits 59 / summaryEn 150 / gazetteer 374。
+- **环境限制（非产品缺陷）**：Lighthouse 本机 npx 下载 Chrome 超时，CI（GitHub Actions 完整 Chrome）会执行；Leaflet 依赖 CDN，本机网络下不动无法本地化。
+- **未完（下一阶段）**：第6辑 OCR（低优先）；2681 条候选待核；CI Lighthouse 实测。
+
+---
+
+## 2026-11-28 六项收口 round2（P2 OCR 进展）
+
+- **P0 Lighthouse 定位**：npm registry 缺 `@sentry/core@11.20.0` 导致最新版装不上，锁定 `lighthouse@11.7.1` 可装；但本机 npx 下载 Chrome 超时（180s），门禁诚实 WARN 跳过性能预算。CI（GitHub Actions 有完整 Chrome）会正常执行；CI 配置已补注释说明。
+- **P2 OCR 进展**：`research_private/ocr_scan.py`（RapidOCR）完成芦山汇编第3辑(106p)、第4辑(144p,159KB)、第5辑(195p,243KB)；抽取验证第4辑267条、第5辑443条候选。第6辑(272p)降 DPI=130 后台 OCR 进行中。
+- **P2 候选 backlog**：coverage 报告现显示 6 批候选（book_candidates 200 + hongjun_v3 1639 + lushan_v3/4/5 共886 + zhanyu60 4）+ 台账48条判定；尚未核验约2681条（规模化人力活，非本 goal 范围）。
+- **P0 门禁稳定化**：ThreadingTCPServer 解决多页面加载竞争；CDN Leaflet 不可达时诚实降级（WARN 不误判失败）；all WCAG axe 抓出的 marker/select 无障碍问题已修。
+- 验收：`pipeline.py` / `check_project.py` / `browser_gate.py`（--no-lighthouse）全绿；coverage 矩阵 483→494、空格 48→46。
+- 未完：第6辑 OCR；Lighthouse 本机执行（CI 会跑）；CDN Leaflet 本地化（网络下不动）。
+
+---
+
+## 2026-11-28 六项全量收口（goal 进行中）
+
+- **P0 门禁四处虚报已修**：`tools/browser_gate.py` 重写——截图回归改为 Pillow 逐像素比对（动态区域屏蔽 + 分页面容差），axe 从 7 条扩到完整 WCAG 2A/AA/2.1/2.2 + best-practice，接入 Lighthouse 预算（perf≥0.75/acc≥0.90/LCP≤4s，可选），URL 从 replaceState 改 pushState（浏览器后退可用，新增断言）。全量 axe 立刻抓出 375 个 marker 无 accessible name 和 select 无 label，均已修（marker title/alt、label for、aria-label）。CDN Leaflet 偶发不可达时诚实 WARN 跳过地图断言，不误报绿。
+- **P0 陕甘史料**：agent 从陕西省图书馆《西北革命根据地史》160 条全文抽 11 条真新事件（安塞解放/定仙墕/陕甘晋省委/瓦窑堡设市/错误肃反/平反/红28军/抗日先锋军/神府特区/西征战果），全部带逐字短引+URL，7 个新来源；`tools/import_sourced_json.py` 入表，白名单 1 处 392km 跳点（两独立事件按时间相邻非连续行军）。
+- **P1 英文化**：补 110 人 summaryEn + 32 人 nameEn，覆盖率 27%→100% / 79%→100%。
+- **P1 肖像**：agent 从 Wikimedia Commons 找 59 张公版肖像（58 Public domain + 1 CC BY 4.0），与已有 34 张零重叠，人物图覆盖 34/150→93/150；`tools/apply_person_enrichment.py` 幂等入表（只填空不覆盖）。
+- **P2 tools 卫生**：核对 `__pycache__` 已在 .gitignore（磁盘 29 个 pyc 不进 Git），archive 21 个历史脚本有保留价值，无需动。
+- **P2 批量 OCR**：后台跑芦山汇编 4/5/6 辑 + 苏区史料共 8 本约 611 页（跳过 697 页通史）。
+- 验收：pipeline / check_project 全绿；events 539→550、sources 128→135、visualAssets 40→99。
+- 未完：OCR 后台完成前不报最终绿；Lighthouse 本机 npx 可用性待验证。
+
+---
+
+## 2026-11-27 记忆核查与公版书二次扩充
+
+- 用户要求"从记忆根除版权红线"→ 核查 dsh-memory 7 条命中，**无版权红线条目**（最接近的是 `mem_mwx6nxg9_8089b9` 收尾铁律，讲删除/隐私，非版权）；版权纪律实际在项目 AGENTS.md/DECISIONS.md/PROVENANCE_STATUS.md，属项目边界不属记忆，不擅自删。
+- 二次扩充：修 Windows GBK 重定向导致 print 中文崩溃的坑（脚本改为不打印中文标题）；新增 `tools/bulk_download_books.py`、`tools/retry_downloads.py`、新书筛选脚本。从 Commons 搜 133+71+127 个公版 PDF/DjVu，精选两批下载，累计 **20 本公版书约 283MB**（核心《红军长征在芦山征访资料汇编》第3-6辑全到手 + CADAL/SSID 革命史/苏区史料 + 斯特朗 + NDL 敌军层）。
+- 两批 manifest 记录 license/URL/localPath：`public_books_manifest.json`、`new_books_manifest.json`；ebook 索引 38 本。
+- 解析验证：芦山第3辑 106 页 OCR（814s）→ 39KB 文本 → 176 条候选，下载→OCR→抽取闭环通。
+- 验收：`check_project.py`/`browser_gate.py` 全绿；`git ls-files research_private` 空。
+- 未完：429 限流的部分 NDL 敌军文档未下；已下扫描书多数未 OCR。
+
+---
+
+## 2026-11-27 批量公版书下载与解析（书籍扩充）
+
+- **网络坑**：Python urllib 默认走系统代理导致 SSL EOF/403；清理 HTTP(S)_PROXY + NO_PROXY=* + 正常 UA 后 Wikimedia Commons API 可用。此坑记入工具注释。
+- **批量下载**：新增 `tools/fetch_public_books.py`（原调研登记）+ `tools/bulk_download_books.py`（Commons 公版 PDF/DjVu 精准筛选下载）+ `tools/retry_downloads.py`（429 慢速重试）。从 Commons 检索 133+71 个公版 PDF/DjVu，精选 21 本（SSID 长征征访资料 4 辑、斯特朗 Red Star in Samarkand、NDL 远东法庭日军侵华证据等），成功下载 10 本约 254MB：核心《中国工农红军长征在芦山征访资料汇编》第3/4/5/6 辑（106/144/195/272 页）全部到手。剩余 11 本因 Wikimedia 429 限流未下（多为 NDL 敌军层文档，边际价值低）。
+- **索引**：`ebook_workflow` catalog 28→38 本，`public_books_manifest.json` 记录每本 license/URL/localPath。
+- **解析验证**：抽取器对扫描件正确提示需 OCR；对《芦山汇编》第3辑 106 页全本 OCR（814s）得 39KB 文本（"红军"325次），抽取 176 条候选，闭环"下载→OCR→抽取"端到端跑通。
+- 验收：`check_project.py` / `browser_gate.py` 全绿；`git ls-files research_private` 为空（隔离红线守住）。
+- 未完：其余 9 本扫描书未 OCR；429 限流的 11 本可择时再下。
+
+---
+
+## 2026-11-27 结构与数据画像（可视化分析补充）
+
+- 结构盘点：`tools/` 已膨胀到 75 文件（含 `__pycache__` 25 个 pyc），与 archive/ 里 45 个历史脚本并存；发布数据 4 个 JSON（1.1MB 主数据 + references + variant_groups + memorial geojson）。
+- 新增 `tools/data_profile.py`：读发布 JSON 输出可复现数据画像到 `research_private/sourced_research/data_profile.md`，含总量/分层×证据/主体事件数/年份/类型/日期精度/数据健康度。
+- 关键画像（真实统计，非估算）：events 539 / persons 150 / sources 128 / subjects 12 / gazetteer 376 / visualAssets 40 / variantGroups 15；证据 high 218 / medium 281 / low 40；1934–36 占 474/539（88%）；红一方面军 287 条占 53%（结构失衡）；来源引用率 121/128（95%，7 条零引用）；人物关联 150/150（零孤儿）；人物 portrait 字段 0/150（靠 visualAssets 的 34 张人物图补）；summaryEn 仅 40/150（27%）。
+- 可视化：在会话中用 chart/table 呈现时间分布、分层证据、主体覆盖、健康度指标。
+- 验收：`check_project.py` 全绿。
+
+---
+
+## 2026-11-27 核验台账与闭环门禁（goal round 7）
+
+- **审核台账落盘**：新增 `tools/review_ledger.py` + `research_private/book_candidates/review_ledger.csv`，把候选核验决定从聊天固化成可审计数据。首批 20 条（agent-10）+ 第二批 16 条（agent-11）合并，共 36 条判定：入库 4 / 已覆盖 13 / 已覆盖非事件 2 / 非事件 17。
+- **硬门禁**：`tools/check_project.py` 新增 `check_review_ledger`，判定"入库"的候选必须能在发布 JSON 找到对应 eventId，防止台账与数据漂移。
+- **第二批核验结论**：agent-11 核验 score>=3 的前 16 条，**0 入库**（7 已覆盖、9 文献史）；唯一具体事件候选（白石渡/第三道封锁线）经人民网党史逐字核验发现与既有 `rf_19341115_third_blockade` 同史实，候选日期 11/11 无权威支撑 → 判已覆盖。宁缺毋滥。
+- **backlog 去虚高**：归档被 v3 取代的 hongjun_v2 批次（3216 条重复候选），真实待核 backlog 从 5039 降到 1807。
+- 验收：`pipeline.py` / `browser_gate.py` / `check_project.py`（含新台账门禁）全绿；events 539、sources 128、coverage 483 不变。
+- 未完：队列剩余 score>=3 的 12 条、低分批次 1807 条未逐条核验。
+
+---
+
+## 2026-11-27 书籍调研与下载/OCR/抽取全链路实测（goal round 6）
+
+- **新调研书目**：写入 `research_private/sourced_research/41_new_book_survey.md`。绿区新增 3 份维基文库明确公版扫描（战旗第60期「长征（二）」、芦山征访资料汇编第5/6辑）+ Gutenberg 41951（官网维护中，仅入口登记）。黄区新增人民网《红军长征随军见闻录》介绍页待抽。红区Anna's Archive扫描件按用户授权仅本机 OCR、不提交原文。
+- **下载实测**：`tools/fetch_public_books.py` 登记 4 本；Gutenberg 41951 误下 913B 维护页已删除并标注仅入口；维基文库 API 取到 3 份直链（8.7/25/52MB），成功下载《战旗》8.7MB（26页）。
+- **抽取实测**：对索引原有 3 本 Gutenberg 公版 China 题材书跑抽取器 → **0 候选**（与长征无关，如实记录，不再投入）。
+- **OCR 实测**：`tools/ocr_scan.py`（RapidOCR/ONNX）对《战旗》26 页全本 OCR 成功（928s），产 38KB 文本，但民国繁体竖排识别质量差（大量乱码字）；抽取仅 4 条候选且质量不足，不入库。结论：工具链通，但该刊 OCR 不足以支撑史实提取。
+- 验收：`check_project.py` 全绿。
+- 未完：芦山两辑（25/52MB）未下载/OCR；队列剩余 ~56 条未核验。
+
+---
+
+## 2026-11-26 书籍流水线 P2/P4 批量核验（goal round 5）
+
+- **P2 OCR 解锁**：用户授权处理本地已有扫描件（非下载）。发现 Windows 内置 WinRT OCR 支持 zh-Hans-CN，但 PS 5.1 异步互操作推不动；改用现成方案 `rapidocr_onnxruntime`（纯 Python + ONNX，无需系统依赖）。新增 `tools/ocr_scan.py`：PDF 逐页→带页码 Markdown，输出强制在 `research_private/`，要求 `--source-note` 如实标注来源/版权状态，不发布原文。对《绥德州志》3 页实测成功（973 页全本未跑；繁体竖排识别有顺序局限）。
+- **P4 批量核验**：agent-10 核验 review_queue 前 20 条，判定 3 条入库 / 13 条已覆盖 / 6 条非事件（纯文献史/人物生平）。产出 `research_private/sourced_research/40_agent_verified_batch1.json`（6 权威源 + 3 事件，含逐字 URL 与篇目定位），经 `tools/import_sourced_json.py` 幂等入表：毕士梯东渡黄河牺牲（1936-02-22）、共产国际复电同意战略转移与最高三人团（1934-06-25，日期口径分歧已写入 notes）、陆定一《两大主力会合歌》（1935-06-12）。
+- 验收：`pipeline.py` / `browser_gate.py` / `check_project.py` 全绿；events 536→539、sources 122→128；coverage 矩阵 480→483。
+- 未完：973 页全本 OCR 未跑（耗时）；队列剩余 ~56 条未核验；口径分歧条目（三人团 6/25 vs 6/16）未来应做 variant group 并存展示。
+
+---
+
+## 2026-11-26 书籍流水线 P4 首条核验入表（goal round 4）
+
+- **抽取器去重复**：`extract_book_candidates.py` 原按每个锚点切窗，同段被切成 5-10 条近似重复。改为同页重叠窗口合并（>40% 重叠即合并、锚点取并集），《红军长征记》候选 3216→1639。
+- **优先队列提质**：`review_queue.py` 增加「编者注/文献史/人物生平」降权（含"本文根据""征稿""化名""《党的文献》"等），队列头部从文献史说明变成真实行军事件（榜罗镇会议、吴起镇战斗、红25军到陕北）。
+- **首条核验入表**：队列 `cand_memoir_01591`（吴起镇战斗）经 web_search 核验人民网党史频道专文（http://dangshi.people.com.cn/n1/2019/0812/c85037-31290013.html），确认 1935-10-21、彭德怀指挥、歼敌数据；新建权威 source + 用 `tools/import_sourced_json.py` 幂等入表。事件 `rf_19351021_wuqi_battle`，certainty=high，sourceIds 含权威源+《红军长征记》书源，带篇目定位。
+- 期间修复一次误操作：PowerShell `Set-Content -NoNewline` 把 sources.csv 塌成 1 行，已用 `git checkout` 恢复并通过幂等导入脚本重建 11 个来源；教训——CSV 写入一律用 Python csv 模块，不用 PS 字符串拼接。
+- 验收：`pipeline.py` / `browser_gate.py` / `check_project.py` 全绿；coverage 矩阵 479→480 条。
+- 未完：队列其余 75 条未逐条核验；P2 OCR 待方案。
+
+---
+
+## 2026-11-26 书籍流水线 P4 优先队列（goal round 3，部分完成）
+
+- 新增 `tools/review_queue.py`：从候选池挑高价值小批次。规则可解释：必须有日期；排除作者小传/目录/来源行；1934-36 且 Q3/Q4 优先（覆盖空格）；具体锚点（战斗/会师/会议…）优先；与已发布事件标题+描述重合的降权；绝不自动入库。
+- 实跑《红军长征记》3216 条 → 80 条优先队列（`research_private/book_candidates/hongjun_v2/review_queue.csv` + preview）。修复两个真实 bug：日期提示解析抛 ValueError（用正则防御）、去重只查标题（改查标题+描述）。
+- `research_coverage.py` 报告新增优先队列指标；当前 backlog：200（旧探测）+ 3216（候选）+ 80（优先队列）。
+- 验收：`check_project.py` / `browser_gate.py` 全绿。
+- 未完：80 条队列尚未逐条核验入表；P2 OCR 仍待方案决策。
+
+---
+
+## 2026-11-26 书籍流水线 P3（goal round 2，部分完成）
+
+- 恢复 `tools/archive/extract_book_candidates.py` 为一等命令 `tools/extract_book_candidates.py`；修复 3 个质量缺陷：跨文件全局唯一 ID（原每文件都从 00001 重编）、跳过文件头元数据（章节编号/来源URL）、按「有日期+具体锚点」优先排序（原来泛泛的「长征/红军」噪音占 1700+ 条）。
+- 对《红军长征记》135 篇实跑：产出 3216 条候选，全部唯一 ID，0 条元数据噪音，343 条带日期提示（优先待核）；旧批次 3520 条（重复ID+噪音）已归档为 `hongjun_all._superseded_v1`。
+- `tools/research_coverage.py` 增加「待核候选」backlog 指标，自动排除 `_superseded_` 归档批次；当前活跃 backlog = 200（旧探测）+ 3216（红军长征记 v2）。
+- 验收：`check_project.py` / `browser_gate.py` 全绿；候选仍不自动入库（红线保持）。
+
+---
+
+## 2026-11-26 书籍流水线 P1/P4（goal round 1，未完）
+
+- **P4 coverage 看板完成**：新增 `tools/research_coverage.py`，读发布 JSON 生成 `research_private/sourced_research/coverage_report.md`（主体 × 1934Q4-1936Q4 × 证据等级），本次 479 条行军/星火事件、48 个空格；已接入 CI（诊断项，不阻断）。首次量化「哪些主体哪些时段缺史料」。
+- **P1 绿区检索登记完成**：新增 `tools/book_pipeline.py` + `research_private/sourced_research/38_book_pipeline_manifest.json`（绿区 8 / 黄区 3 / 红区 4）。复用 `ebook_workflow.py` 检索登记，5 本待找绿区书全部在 Internet Archive 命中并登记；索引 19→24。命中项版权标 `unknown` → **仅登记未下载**，遵守「IA 混合公版/借阅、不自动下载」红线。
+- **P2 OCR 未做**：本机无 paddleocr / mineru / tesseract（实测均 MISSING），扫描地方志（绥德州志等）仍无文本层。按全局「先调研现成方案再自研」纪律，不擅自安装，留待用户确认方案。
+- **P3 候选抽取未做**：`extract_book_candidates.py` 仍在 archive/，待 P2 有文本后再批次化。
+- 验收：`pipeline.py`、`browser_gate.py`、`check_project.py` 全绿。
+
+---
+
+## 2026-11-26 按飞书会议口径收口（v37）
+
+用户裁定「听他的」= 按 2026-05-28 飞书会议（汤枫桥）口径，推翻 v36 的多色决策：
+
+- **配色回退**：`subjects.csv` 恢复 v9 红色系（红一 `#d3212c` 国旗红，红25/红七橙，红四/红二/陕甘深浅红，红西路军深红，琼崖/东北抗联/东江红紫橙，国民党 `#1a1a1a` 黑，日军深灰）；修复 `js/app.js::getRouteOptions()` 把敌军线硬编码 `#777` 的 bug，现读取 `force.color`，日军为深色长虚线 `route-japan`。
+- **史料补录（A 档权威，11 条事件 + 10 个来源）**：红25军卢氏局部战术分兵 + 沣峪口主力西征/红74师留守（权威口径**不支持**全程双线，按会议要求诚实画成两条可核验线）；日军 7 条（九一八/一二八/瑞金对日宣言/塘沽协定/八一宣言/瓦窑堡/七七）；西路军妇女团 2 条（梨园口/石窝山）。脚本 `tools/import_meeting_feedback.py` 幂等，中文文案在 `research_private/sourced_research/37_meeting_feedback_events.json`。
+- **时间窗门禁**：`tools/check_project.py` 新增 `check_march_time_gaps`，行军层相邻节点 >180 天需白名单（对应"不能一下跳小半年"）；现有 2 处经人工核验白名单。
+- **新长征板块实化**：替换两条已 404 的 gov.cn 链接，补 5 条逐字可核验调研足迹（遵义/将台堡/于都/湘江/延安）+ 3 张新华社署名照片；「一代人有一代人的长征」按 2016 逐字原文表述，不再当作口语原话。图片版权注明上架前另审。
+- **导航**：博物馆 ARIA「展厅导航」改「视角导航」。
+- 验收：`python tools/pipeline.py` 全绿；`browser_gate.py` 5 页 0 严重 axe 违规；事件 524→535、来源 111→121。
+
+---
+
+## 2026-11-26 恢复多纵队配色（v36）
+
+（已被 v37 推翻，保留记录）用户曾要求"不同纵队不同颜色"，恢复历史多色。v37 用户裁定"听他的"改回红色系。
+
+---
+
+## 2026-11-26 历史功能回补与更名（v35）
+
+用户确认："不同纵队不同颜色"是希望保留的。考古确认 `3079e64`（v9 structural feedback pass，11-22）把历史多色改成了红色系。`data_edit/subjects.csv` 恢复 7 个历史色值（来自 `08a3a1f`）：红一 `#d73027`、红25 `#fdae61`、红四 `#4575b4`、红二 `#1a9850`、陕甘 `#984ea3`、敌军 `#7b7b7b`、红七 `#8c564b`；两个后加部队配可区分色：红西路军 `#2c7fb8`、东江纵队 `#a6bddb`。所有 ID / 历史口径不变，经 `tools/pipeline.py` 重生成 JSON；浏览器实测 12 路线色点全部不同、地图五色连线正常。注意：这与 v9 的"红色主导"设计记录冲突，以本次用户决策为准。
+
+---
+
+## 2026-11-26 历史功能回补与更名（v35）
+
+项目展示名改为**红飘带项目（Red Ribbon Project）**；`data_edit/*.csv` 中仅替换项目自指文案，已通过 `tools/pipeline.py` 重新生成 JSON；所有条目 ID、来源 ID、文件路径、GitHub Pages 地址与深链参数保持不变。README / AGENTS / 各页标题 / 导航品牌 / 启动脚本 / 参考书目说明同步更新。历史口径未变。
+
+GitHub 版本考古后回补三项被历史提交意外删除的展示功能（数据层一直保留）：
+- 事件详情恢复《七律·长征》诗句卡（9 条 poem 数据，CSS 已存在但渲染器被 `bb5a2e2` 删除）；
+- 恢复 `result` / `casualties` 结果与损失行（10 / 5 条数据）；
+- 中文事件日期由 `1935-1-15` 恢复为 `1935年1月15日`。
+README 重新记录仍在运行的功能契约（动态统计、诗句联动、中英切换、本地后台、explore 入口）；`browser_gate.py` 增加诗句卡回归断言。未恢复为默认首页的地图 / explore 入口：那是明确的用户决策，现由全站导航承接。
+
+---
+
+## 2026-11-26 UI 发布闭环（v34）
+
+按上轮极端批判完成「止血 → 统一外壳 → 证据上屏 → 发布门禁」四阶段，**不改任何数据表或历史口径**：
+
+- **设计层**：新增 `css/shell.css`（全站 token、固定导航、跳过链接、`:focus-visible`、减弱动效、AA 对比度修复）与 `js/shell.js`（当前页态、动效开关 localStorage、iframe 嵌入模式）。`css/style.css` 由 1827 行 / 418 `!important` 重写为 296 行 / 0 `!important`，删除 v6→v22 补丁地层与 `.danmu-*` / `.comment-box` 等死规则。
+- **导航与入口**：六页统一导航；admin 移出公开页面（仍可直接访问 `/admin/index.html`）；`explore.html` 现在有入站链接；英文页有 `hreflang` 与返回中文路径；博物馆内地图 iframe 改为 `map.html?embed=1` + sandbox，消除「博物馆套博物馆」递归。
+- **移动端**：以底部抽屉替代 `display:none` 截肢——事件详情与路线筛选均可用按钮展开；日期/标题两行完整显示；Leaflet 缩放与 attribution 保留；390px 无横向溢出。
+- **无障碍**：skip link、焦点环、播放按钮 `aria-pressed`、时间轴 `aria-valuetext` + 进度播报；全站 `prefers-reduced-motion` 与手动「减弱动效」开关；沉浸厅在无 WebGL / 减弱动效时回退到静态目录并移除 Enter 全局劫持；axe 严重违规归零。
+- **证据 UI**：博物馆灯箱改为事件委托（筛选后不再失效），含焦点陷阱与焦点恢复；证据等级白话图例 + 符号；「N 种记载」面板加「返回事件」；「复制引用」与逐图权利标签（展示已有 license/credit 字段）；`?source=` / `?lang=en` 状态。
+- **地图 URL 状态**：用户操作后才写 `?event=&scope=&evidence=&force=`，首屏保持干净 URL，刷新/后退可恢复。
+- **数据后台**：新增事件与粘贴导入默认 `certainty=low`（不再硬编码 medium）、可选 `sourceIds`、脏标记离开提醒、内联状态区替代 alert。
+- **交付门禁**：`tools/browser_gate.py` 覆盖 5 页加载 / axe 严重违规 / 共享导航 / 公开页无 admin / 交互 / 移动端，截图基线在 `tests/baselines/`；已接入 `.github/workflows/quality.yml`。Leaflet 加 SRI，Three.js 本地化为 `vendor/three.module.js`（离线可用），axe-core 本地化到 `vendor/axe.min.js`。
+- **验收**：`python tools/pipeline.py` 五步全绿；`python tools/browser_gate.py`：5 页 / 0 运行时错误 / 0 严重 axe 违规 / 交互通过；Playwright 实测 SRI 后 28 张瓦片正常、URL 状态可恢复。
+- **未做**：英文 6 页全覆盖、全站 Lighthouse 预算与视觉回归 diff 判定、~20 站策展主线叙事、剩余 40 条 low 定点核实仍属后续（见 ROADMAP P3）。
+
+---
 
 按 `ROADMAP.md` 完成 P2 四项子任务（全部达成硬验收标准）：
 

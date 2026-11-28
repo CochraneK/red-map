@@ -7,7 +7,7 @@
 - `persons.csv`：人物档案表，用于英烈墙和人物时间线。
 - `person_events.csv`：人物与事件的关联表，用于生成每个角色的发展时间线。
 - `museum_halls.csv`：数字博物馆展厅层级。
-- `exhibits.csv`：展板内容，`red-map` 路线地图也是其中一个展板。
+- `exhibits.csv`：展板内容，`红飘带项目` 路线地图也是其中一个展板。
 - `artifacts.csv`：档案、物件、纪念设施等可继续扩展的展品。
 - `visual_assets.csv`：线上图片资产，保留图片 URL、来源页、署名和许可说明。
 - `sources.csv`：来源表。前台不显示来源，但用于史实审计。

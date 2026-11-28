@@ -2,7 +2,7 @@
 
 ## Mission
 
-`red-map` is a static digital-history / digital-curation prototype built from structured tables, generated JSON, route/museum views, and an offline research-material pipeline.
+`red-map` (now presented as 红飘带项目 / Red Ribbon Project) is a static digital-history / digital-curation prototype built from structured tables, generated JSON, route/museum views, and an offline research-material pipeline.
 
 The repository must keep **published data**, **candidate research material**, and **source/provenance status** clearly separated.
 

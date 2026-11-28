@@ -3,10 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>长征星火 · 从这里进入</title>
+<link rel="icon" href="data:,">
+<title>红飘带项目 · 从这里进入</title>
+<meta name="description" content="不按章节，按问题进入长征：选一个人、一支队伍、一个地点，或直接回到路线本身。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="红飘带项目 · 从这里进入">
+<meta property="og:description" content="按人物、部队、地点、事件四类问题切入长征主题入口。">
+<meta property="og:image" content="docs/readme-home.png">
 <link rel="stylesheet" href="css/explore.css">
+<link rel="stylesheet" href="css/shell.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">跳到主要内容</a>
+<nav class="site-nav" aria-label="全站导航">
+  <a class="sn-brand" href="museum.html">红飘带项目</a>
+  <a href="museum.html">数字博物馆</a>
+  <a href="map.html">路线地图</a>
+  <a href="explore.html">从这里进入</a>
+  <a href="museum-immersive.html">沉浸展厅</a>
+  <a href="index-en.html" class="sn-lang" hreflang="en" lang="en">EN</a>
+  <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">减弱动效</button>
+</nav>
 <header class="ex-hero">
   <div class="ex-hero-inner">
     <p class="ex-kicker">1934 — 1950 · 多路红军与星星之火</p>
@@ -20,7 +37,7 @@
   </div>
 </header>
 
-<main class="ex-main">
+<main class="ex-main" id="main-content" tabindex="-1">
   <section class="ex-section" id="by-person">
     <div class="ex-section-head">
       <h2><span class="ex-num">01</span> 从一个人开始</h2>
@@ -59,6 +76,7 @@
   <p>数据来源：结构化表格 → 生成 JSON → 静态页面。史料条目与游戏线索严格分级，详见仓库文档。</p>
 </footer>
 
+<script src="js/shell.js"></script>
 <script src="js/explore.js"></script>
 </body>
 </html>

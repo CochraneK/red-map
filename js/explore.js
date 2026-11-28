@@ -1,4 +1,4 @@
-/* 长征星火 · 主题入口页（数据驱动，无构建步骤） */
+/* 红飘带项目 · 主题入口页（数据驱动，无构建步骤） */
 (function () {
   'use strict';
   var DATA_URL = 'data/long_march_events.json';

@@ -1,5 +1,5 @@
-﻿/**
- * 红军长征星火路线 v5
+/**
+ * 红飘带项目 v5（原长征星火路线）
  * - 数据源：data/long_march_events.json
  * - 播放：全局时间顺序
  * - 连线：只连接同一部队/路线
@@ -54,7 +54,7 @@ const TYPE_LABELS_EN = {
 
 const UI = {
   zh: {
-    appTitle: '红军长征星火路线',
+    appTitle: '红飘带项目',
     subtitle: '多路红军星火铺开 · 突破围追堵截 · 最终大会师',
     routes: '路线', all: '全选', clear: '清空', speed: '速度', editor: '本地数据编辑',
     statsTitle: '动态统计', joinedLabel: '参征人数', lossLabel: '损失人数', victoryLabel: '胜利记录', enemyLabel: '歼俘敌', distanceLabel: '里程推进', durationLabel: '历时',
@@ -74,7 +74,7 @@ const UI = {
     placeOpen: '展开地名检索', placeClose: '收起地名检索'
   },
   en: {
-    appTitle: 'Long March Spark Map',
+    appTitle: 'Red Ribbon Project',
     subtitle: 'Routes spread out, broke encirclement, and converged in the northwest',
     routes: 'Routes', all: 'All', clear: 'Clear', speed: 'Speed', editor: 'Local Data Editor',
     statsTitle: 'Dynamic Stats', joinedLabel: 'Participants', lossLabel: 'Losses', victoryLabel: 'Victory nodes', enemyLabel: 'Enemy defeated', distanceLabel: 'Mileage', durationLabel: 'Elapsed',
@@ -131,8 +131,11 @@ async function initApp() {
     bindLanguageToggle();
     applyLanguage();
     applyHashEvent();
+    applyQueryState();
     bindHashNavigation();
+    bindPlaybackA11y();
     renderCurrentState(true);
+    urlSyncReady = true;
     hideLoading();
   } catch (err) {
     console.error(err);
@@ -219,6 +222,7 @@ function initMapFilters() {
       const next = btn.dataset.scope || 'core';
       if (next === scopeMode) return;
       scopeMode = next;
+      userChangedUrlState = true;
       syncMapFilterButtons();
       rebuildVisibleEvents();
       renderCurrentState(false);
@@ -229,6 +233,7 @@ function initMapFilters() {
       const next = btn.dataset.evidence || 'verified';
       if (next === evidenceMode) return;
       evidenceMode = next;
+      userChangedUrlState = true;
       syncMapFilterButtons();
       rebuildVisibleEvents();
       renderCurrentState(false);
@@ -327,7 +332,7 @@ function initForcePanel() {
   syncForcePanel();
 }
 function getForcesSorted() { return marchData.subjects.filter(s => s.type === 'force').sort((a,b) => (a.isEnemy === b.isEnemy ? Number(a.sort || 999) - Number(b.sort || 999) : (a.isEnemy ? 1 : -1))); }
-function toggleForce(forceId) { activeForces.has(forceId) ? activeForces.delete(forceId) : activeForces.add(forceId); syncForcePanel(); renderCurrentState(false); }
+function toggleForce(forceId) { activeForces.has(forceId) ? activeForces.delete(forceId) : activeForces.add(forceId); userChangedUrlState = true; syncForcePanel(); renderCurrentState(false); }
 function syncForcePanel() {
   document.querySelectorAll('.force-item').forEach(item => {
     const force = getSubject(item.dataset.forceId) || {};
@@ -362,7 +367,26 @@ function updateTimelineLabels() {
   if (!labels || !sortedEvents.length) return;
   labels.innerHTML = `<span>${formatDateZh(sortedEvents[0].date)}</span><span>${formatDateZh(sortedEvents[sortedEvents.length - 1].date)}</span>`;
 }
-function bindPanelClose() { document.getElementById('panel-close')?.addEventListener('click', () => document.getElementById('event-panel').classList.remove('show')); }
+function bindPanelClose() {
+  const panel = document.getElementById('event-panel');
+  const close = document.getElementById('panel-close');
+  const toggle = document.getElementById('event-panel-toggle');
+  const setOpen = (open) => {
+    panel?.classList.toggle('show', open);
+    toggle?.setAttribute('aria-expanded', String(open));
+  };
+  close?.addEventListener('click', () => setOpen(false));
+  toggle?.addEventListener('click', () => setOpen(!panel?.classList.contains('show')));
+  const forceToggle = document.getElementById('force-panel-toggle');
+  const forcePanel = document.getElementById('force-panel');
+  forceToggle?.addEventListener('click', () => {
+    const open = forcePanel?.classList.toggle('show');
+    forceToggle.setAttribute('aria-expanded', String(!!open));
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { setOpen(false); forcePanel?.classList.remove('show'); forceToggle?.setAttribute('aria-expanded', 'false'); }
+  });
+}
 function bindLanguageToggle() {
   const btn = document.getElementById('lang-toggle');
   if (!btn) return;
@@ -376,6 +400,70 @@ function bindHashNavigation() {
   window.addEventListener('hashchange', () => {
     if (applyHashEvent()) renderCurrentState(true);
   });
+  window.addEventListener('popstate', () => {
+    if (applyQueryState()) renderCurrentState(true);
+  });
+}
+/* URL 即状态：?event=&scope=&evidence=&force=&person= 可分享、可后退 */
+function applyQueryState() {
+  const qs = new URLSearchParams(window.location.search);
+  if (!qs.has('event') && !qs.has('scope') && !qs.has('evidence') && !qs.has('force')) return false;
+  let changed = false;
+  const scope = qs.get('scope');
+  const evidence = qs.get('evidence');
+  if ((scope === 'core' || scope === 'all') && scope !== scopeMode) { scopeMode = scope; changed = true; }
+  if (['verified', 'high', 'all'].includes(evidence) && evidence !== evidenceMode) { evidenceMode = evidence; changed = true; }
+  const force = qs.get('force');
+  if (force) {
+    const valid = (marchData?.subjects || []).some(s => s.id === force);
+    if (valid && !activeForces.has(force)) { activeForces.clear(); activeForces.add(force); changed = true; }
+  }
+  const eventId = qs.get('event');
+  if (eventId && allNormalizedEvents.length) {
+    const target = allNormalizedEvents.find(e => e.id === eventId);
+    if (target) {
+      if (scopeMode === 'core' && (target.layer || 'march') !== 'march') { scopeMode = 'all'; changed = true; }
+      if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
+      else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
+      const idx = allNormalizedEvents.indexOf(target);
+      const sortedIdx = sortedEvents.findIndex(e => e.id === target.id);
+      if (sortedIdx >= 0) currentSortedIndex = sortedIdx;
+      else if (changed) rebuildVisibleEvents(target.id);
+      void idx;
+      changed = true;
+    }
+  }
+  if (changed) syncMapFilterButtons();
+  return changed;
+}
+let urlSyncTimer = null;
+let urlSyncReady = false;   // 首屏不写 URL，避免把"当前事件"固化进分享链接
+let userChangedUrlState = false;
+let urlPushNext = false;  // 下一步同步用 pushState（用户翻页），之后自动清
+let urlHistoryMode = 'replace';  // 'push' = 用户主动翻页（可后退）；'replace' = 拖拽/滤镜
+function syncUrlState(pushHistory = false) {
+  if (!urlSyncReady || !userChangedUrlState) return;
+  if (pushHistory || urlPushNext) { urlHistoryMode = 'push'; urlPushNext = false; }
+  urlSyncTimer = window.setTimeout(() => {
+    const event = sortedEvents[currentSortedIndex];
+    const qs = new URLSearchParams(window.location.search);
+    qs.set('event', event ? event.id : '');
+    if (!event) qs.delete('event');
+    qs.set('scope', scopeMode);
+    qs.set('evidence', evidenceMode);
+    if (activeForces.size === 1) qs.set('force', [...activeForces][0]);
+    else qs.delete('force');
+    const url = window.location.pathname + '?' + qs.toString() + window.location.hash;
+    try {
+      if (urlHistoryMode === 'push' && window.location.href !== new URL(url, window.location.href).href) {
+        window.history.pushState(null, '', url);
+      } else {
+        window.history.replaceState(null, '', url);
+      }
+    } catch (e) { /* file:// 下忽略 */ }
+    userChangedUrlState = false;
+    urlHistoryMode = 'replace';
+  }, 220);
 }
 function applyHashEvent() {
   const raw = window.location.hash.replace(/^#/, '');
@@ -544,7 +632,23 @@ function focusPlace(placeName) {
   }
 }
 function applyLanguage() { document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n)); document.title = t('appTitle'); const btn = document.getElementById('lang-toggle'); if (btn) btn.textContent = t('langBtn'); updateTimelineLabels(); updateFilterSummary(); }
-function stepTimeline(delta) { const next = Math.max(0, Math.min(sortedEvents.length - 1, currentSortedIndex + delta)); if (next !== currentSortedIndex) { currentSortedIndex = next; renderCurrentState(true); } }
+function bindPlaybackA11y() {
+  const play = document.getElementById('play-btn');
+  const slider = document.getElementById('timeline-slider');
+  if (play) { play.setAttribute('aria-label', '播放时间轴'); play.setAttribute('aria-pressed', 'false'); }
+  if (slider) {
+    slider.setAttribute('aria-label', '事件时间轴');
+    slider.setAttribute('aria-describedby', 'timeline-progress');
+  }
+  if (!document.getElementById('timeline-progress')) {
+    const progress = document.createElement('span');
+    progress.id = 'timeline-progress';
+    progress.className = 'sr-only';
+    progress.setAttribute('aria-live', 'polite');
+    document.querySelector('.timeline-labels')?.appendChild(progress);
+  }
+}
+function stepTimeline(delta) { const next = Math.max(0, Math.min(sortedEvents.length - 1, currentSortedIndex + delta)); if (next !== currentSortedIndex) { currentSortedIndex = next; userChangedUrlState = true; urlPushNext = true; renderCurrentState(true); } }
 function togglePlay() { playTimer ? stopPlay() : startPlay(); }
 function getPlaybackDelay(event) {
   const base = Math.max(1200, 2600 / playSpeed);
@@ -556,6 +660,7 @@ function startPlay() {
     renderCurrentState(true);
   }
   document.getElementById('play-btn').textContent = '⏸';
+  document.getElementById('play-btn').setAttribute('aria-pressed', 'true');
   scheduleNextStep();
 }
 function scheduleNextStep() {
@@ -567,7 +672,7 @@ function scheduleNextStep() {
     scheduleNextStep();
   }, getPlaybackDelay(sortedEvents[currentSortedIndex]));
 }
-function stopPlay() { if (playTimer) window.clearTimeout(playTimer); playTimer = null; document.getElementById('play-btn').textContent = '▶'; }
+function stopPlay() { if (playTimer) window.clearTimeout(playTimer); playTimer = null; document.getElementById('play-btn').textContent = '▶'; document.getElementById('play-btn').setAttribute('aria-pressed', 'false'); }
 
 function renderCurrentState(panToCurrent = true) {
   if (!map || !sortedEvents.length) return;
@@ -578,8 +683,9 @@ function renderCurrentState(panToCurrent = true) {
   reconcileMarkers(activeDisplayed, latestByForce);
   reconcileLabels(activeDisplayed, latestByForce);
   updateTimelineDisplay(); updateStats(activeDisplayed, displayed); updateEventPanel(sortedEvents[currentSortedIndex]); updateSpecialEffects(sortedEvents[currentSortedIndex]);
+  syncUrlState();
   const currentEvent = sortedEvents[currentSortedIndex];
-  if (panToCurrent && currentEvent && activeForces.has(currentEvent.forceId) && currentEvent.location?.coordinates) map.panTo(currentEvent.location.coordinates, { animate:true, duration:.55 });
+  if (!document.body.classList.contains('reduce-motion') && panToCurrent && currentEvent && activeForces.has(currentEvent.forceId) && currentEvent.location?.coordinates) map.panTo(currentEvent.location.coordinates, { animate:true, duration:.55 });
 }
 function getLatestEventByForce(events) { const latest = new Map(); events.forEach(e => { const old = latest.get(e.forceId); if (!old || e._globalOrder > old._globalOrder) latest.set(e.forceId, e); }); return latest; }
 
@@ -614,7 +720,15 @@ function reconcileRoutes(events) {
 }
 function getRouteOptions(force, isHeadSegment=false) {
   if (force?.isEnemy) {
-    return { color:'#777', weight: isHeadSegment ? 3.4 : 2, opacity: isHeadSegment ? .52 : .24, dashArray:'9 9', lineCap:'round', lineJoin:'round', className:'route-enemy' };
+    const isJapan = force.id === 'enemy_japan';
+    return {
+      color: force.color || '#1a1a1a',
+      weight: isHeadSegment ? (isJapan ? 4 : 3.4) : (isJapan ? 2.6 : 2),
+      opacity: isHeadSegment ? .62 : .3,
+      dashArray: isJapan ? '14 6' : '9 9',
+      lineCap: 'round', lineJoin: 'round',
+      className: isJapan ? 'route-enemy route-japan' : 'route-enemy'
+    };
   }
   return { color: force?.color || '#333', weight: isHeadSegment ? 7 : Math.max(2.4, currentZoom >= 6 ? 3.6 : 2.8), opacity: isHeadSegment ? .96 : .62, lineCap:'round', lineJoin:'round', className: isHeadSegment ? 'route-head' : 'route-normal' };
 }
@@ -630,7 +744,8 @@ function reconcileMarkers(events, latestByForce) {
     const status = markerStatus(event, latestByForce);
     const force = getSubject(event.forceId) || {};
     if (!markerById.has(event.id)) {
-      const marker = L.marker(adjusted, { icon:makeEventIcon(event, force, status), zIndexOffset:status.zIndex }).addTo(map).bindPopup(getPopupHTML(event, force), { className:'mono-popup' });
+      const markerTitle = `${getEventTitle(event)}｜${getDisplayDate(event)}｜${getSubjectName(force)}`;
+      const marker = L.marker(adjusted, { icon:makeEventIcon(event, force, status), zIndexOffset:status.zIndex, title:markerTitle, alt:markerTitle, keyboard:true }).addTo(map).bindPopup(getPopupHTML(event, force), { className:'mono-popup' });
       marker.on('click', () => { currentSortedIndex = event._globalOrder - 1; renderCurrentState(false); marker.openPopup(); });
       markerById.set(event.id, { marker, statusKey:status.key });
     } else {
@@ -865,7 +980,18 @@ function showMeetingFlag(event) {
 
 function offsetCoordinates(coords, count) { if (count === 0) return coords; const angle = (count * 47) * Math.PI / 180; const radius = .022 + Math.floor(count / 6) * .012; return [coords[0] + Math.sin(angle) * radius, coords[1] + Math.cos(angle) * radius]; }
 
-function updateTimelineDisplay() { const event = sortedEvents[currentSortedIndex]; if (!event) return; document.getElementById('timeline-slider').value = currentSortedIndex; document.getElementById('current-date').textContent = getDisplayDate(event); document.getElementById('current-event-title').textContent = getEventTitle(event); }
+function updateTimelineDisplay() {
+  const event = sortedEvents[currentSortedIndex];
+  if (!event) return;
+  const slider = document.getElementById('timeline-slider');
+  slider.value = currentSortedIndex;
+  slider.setAttribute('aria-valuetext', `${getDisplayDate(event)}，${getEventTitle(event)}`);
+  document.getElementById('current-date').textContent = getDisplayDate(event);
+  document.getElementById('current-event-title').textContent = getEventTitle(event);
+  document.getElementById('timeline-progress')?.replaceChildren(document.createTextNode(`第 ${currentSortedIndex + 1} / ${sortedEvents.length} 条：${getDisplayDate(event)} ${getEventTitle(event)}`));
+  const count = document.getElementById('timeline-step-count');
+  if (count) count.textContent = `${currentSortedIndex + 1} / ${sortedEvents.length}`;
+}
 function getEvidenceBadgeHTML(certainty) {
   const c = String(certainty || 'medium').toLowerCase();
   const mapZh = { high: ['权威史实', 'map-ev-high'], medium: ['一手见闻', 'map-ev-medium'], low: ['线索待证', 'map-ev-low'] };
@@ -959,6 +1085,15 @@ function updateEventPanel(event) {
       <div class="event-meta-item"><span class="event-meta-label">${t('place')}</span><span class="event-meta-value">${escapeHTML(getLocationName(event))}</span></div>
     </div>
     <div class="event-description">${escapeHTML(getEventDescription(event))}</div>
+    ${event.poem && event.poem.line ? `<div class="poem-card">
+      <div class="poem-line">${escapeHTML(event.poem.line || '')}</div>
+      <div class="poem-title">${escapeHTML(event.poem.title || '')}</div>
+      <div class="poem-text">${escapeHTML(event.poem.text || '')}</div>
+    </div>` : ''}
+    ${event.result || event.casualties ? `<div class="event-outcome">
+      ${event.result ? `<div class="event-meta-item"><span class="event-meta-label">${t('result')}</span><span class="event-meta-value">${escapeHTML(event.result)}</span></div>` : ''}
+      ${event.casualties ? `<div class="event-meta-item"><span class="event-meta-label">${t('casualties')}</span><span class="event-meta-value">${escapeHTML(event.casualties)}</span></div>` : ''}
+    </div>` : ''}
     ${Array.isArray(event.participants) && event.participants.length ? `<div class="event-participants"><h4>${t('participants')}</h4><div class="participant-tags">${event.participants.map(p => `<span class="participant-tag clickable${highlightedPerson === p ? ' active' : ''}" data-person-hl="${escapeAttr(p)}" title="点击在地图上高亮该人物轨迹">${escapeHTML(p)}</span>`).join('')}</div></div>` : ''}
     ${renderEventSourcesHTML(event)}
     ${renderMapVariantHTML(event)}`;
@@ -974,7 +1109,9 @@ function updateEventPanel(event) {
   document.getElementById('map-variant-toggle')?.addEventListener('click', () => {
     document.getElementById('map-variant-list')?.classList.toggle('hidden');
   });
-  panel.classList.add('show');
+  const isCompact = window.matchMedia('(max-width: 900px)').matches;
+  if (!isCompact) panel.classList.add('show');
+  else document.getElementById('event-panel-toggle')?.setAttribute('aria-expanded', 'false');
 }
 function getPopupHTML(event, force) {
   const firstSrc = (event.sourceIds || []).map(id => sourceById.get(id)?.title).filter(Boolean)[0] || '';
@@ -1031,7 +1168,7 @@ function getEventDescription(event) { return currentLang === 'en' ? (event.descr
 function getSubjectName(force) { if (!force) return ''; return currentLang === 'en' ? (force.shortNameEn || force.nameEn || force.shortName || force.name || force.id) : (force.shortName || force.name || force.id); }
 function getLocationName(event) { return currentLang === 'en' ? (event.location?.nameEn || event.location?.name || '') : (event.location?.name || ''); }
 function getTypeLabel(type) { return currentLang === 'en' ? (TYPE_LABELS_EN[type] || type) : type; }
-function getDisplayDate(event) { return currentLang === 'en' ? formatDateEn(event.date) : formatDateCompact(event.date); }
+function getDisplayDate(event) { return currentLang === 'en' ? formatDateEn(event.date) : formatDateZh(event.date); }
 function getSubject(id) { return marchData.subjects.find(s => s.id === id); }
 function groupBy(items, fn) { return items.reduce((acc, item) => { const key = fn(item); (acc[key] ||= []).push(item); return acc; }, {}); }
 function sortEventAscending(a,b) { return new Date(a.date) - new Date(b.date) || Number(a.sequence || 0) - Number(b.sequence || 0) || (a._globalOrder || 0) - (b._globalOrder || 0); }

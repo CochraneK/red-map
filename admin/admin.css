@@ -127,3 +127,14 @@ body { background: linear-gradient(135deg, #f5f7f2 0%, #edf2ec 100%); }
   .modal-content, .modal-content.wide { width: 100%; max-height: 94dvh; border-radius: 18px 18px 0 0; }
   .form-row { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Evidence-grade controls & inline status region */
+.certainty-hint, .field-hint { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; line-height: 1.5; color: #6b7569; }
+.import-certainty { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.import-certainty label { font-size: 12px; font-weight: 800; color: #4d594f; }
+.import-certainty select { max-width: 240px; }
+#admin-status { position: fixed; right: 20px; bottom: 20px; z-index: 1200; display: none; max-width: min(420px, calc(100vw - 40px)); padding: 12px 14px; border: 1px solid #d6ddd4; border-radius: 12px; background: #fff; color: #203024; box-shadow: 0 12px 34px rgba(30,42,33,.14); font-size: 13px; line-height: 1.6; }
+#admin-status.visible { display: block; }
+#admin-status[data-kind="success"] { border-color: #a8cdb4; background: #f2faf4; }
+#admin-status[data-kind="error"] { border-color: #efcbc5; background: #fff7f5; color: #7d2c25; }
+@media (max-width: 760px) { #admin-status { left: 12px; right: 12px; bottom: 12px; max-width: none; } }

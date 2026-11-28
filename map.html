@@ -1,17 +1,36 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>红军长征星火路线</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="icon" href="data:,">
+    <title>红飘带项目 · 交互地图</title>
+    <meta name="description" content="红军长征多路路线交互地图：按时间播放红一方面军、红二十五军、红四方面军、红二方面军与陕甘红军的行进、会师与围追堵截，并标注证据等级与史料出处。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="红飘带项目 · 交互地图">
+    <meta property="og:description" content="多路红军各自成线、全局时间顺序播放的长征交互路线图。">
+    <meta property="og:image" content="docs/readme-home.png">
+    <link rel="alternate" hreflang="en" href="index-en.html">
+    <link rel="stylesheet" href="vendor/leaflet.css">
     <link rel="stylesheet" href="css/style.css?v=21">
+    <link rel="stylesheet" href="css/shell.css">
 </head>
-<body class="theme-light">
+
+<body class="theme-light page-map">
+    <a class="skip-link" href="#map">跳到地图内容</a>
+    <nav class="site-nav" aria-label="全站导航">
+        <a class="sn-brand" href="museum.html">红飘带项目</a>
+        <a href="museum.html">数字博物馆</a>
+        <a href="map.html">路线地图</a>
+        <a href="explore.html">从这里进入</a>
+        <a href="museum-immersive.html">沉浸展厅</a>
+        <a href="index-en.html" class="sn-lang" hreflang="en" lang="en">EN</a>
+        <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">减弱动效</button>
+    </nav>
     <div id="container">
         <header class="header">
             <div class="header-title-row">
-                <h1 data-i18n="appTitle">红军长征星火路线</h1>
+                <h1 data-i18n="appTitle">红飘带项目</h1>
                 <button id="lang-toggle" class="lang-toggle" type="button">English</button>
             </div>
             <p class="subtitle" data-i18n="subtitle">1934–1936年 · 多路红军星火铺开 · 突破围追堵截 · 最终大会师</p>
@@ -48,7 +67,7 @@
                 <h3 data-i18n="placeSearch">地名检索</h3>
                 <button type="button" id="place-panel-close" class="close-btn place-close" aria-label="关闭">×</button>
             </div>
-            <input type="search" id="place-search-input" class="place-search-input" autocomplete="off"
+            <input type="search" id="place-search-input" class="place-search-input" autocomplete="off" aria-label="地名检索"
                    placeholder="输入地名，如 两河口 / 老山界 / 通道" data-i18n-placeholder="placeSearchPlaceholder">
             <div id="place-results" class="place-results"></div>
             <div id="place-hint" class="place-hint" hidden></div>
@@ -63,7 +82,7 @@
                 <span class="event-title" id="current-event-title">中央红军主力开始战略转移</span>
             </div>
             <div class="timeline-slider-container">
-                <input type="range" id="timeline-slider" min="0" max="100" value="0">
+                <input type="range" id="timeline-slider" min="0" max="100" value="0" aria-label="事件时间轴">
             </div>
             <div class="timeline-labels">
                 <span>1934年10月</span>
@@ -74,8 +93,8 @@
                 <button id="play-btn" class="control-btn play-btn" title="播放">▶</button>
                 <button id="next-btn" class="control-btn" title="下一个事件">⏭</button>
                 <div class="speed-control">
-                    <label data-i18n="speed">速度</label>
-                    <select id="speed-select">
+                <label for="speed-select" data-i18n="speed">速度</label>
+                    <select id="speed-select" aria-label="播放速度">
                         <option value="0.5">0.5x</option>
                         <option value="0.75">0.75x</option>
                         <option value="1" selected>1x</option>
@@ -90,10 +109,12 @@
         <div id="event-panel" class="event-panel">
             <div class="panel-header">
                 <h3 id="panel-title">事件详情</h3>
-                <button id="panel-close" class="close-btn">×</button>
+                <button id="panel-close" class="close-btn" aria-label="关闭事件详情">×</button>
             </div>
             <div class="panel-content" id="panel-content"></div>
         </div>
+        <button type="button" id="force-panel-toggle" class="force-panel-toggle" aria-expanded="false" aria-controls="force-panel">路线筛选</button>
+        <button type="button" id="event-panel-toggle" class="event-panel-toggle" aria-expanded="false" aria-controls="event-panel">事件详情</button>
 
         <div id="stats-panel" class="stats-panel">
             <h4 data-i18n="statsTitle">长征统计</h4>
@@ -127,7 +148,6 @@
         </div>
 
         <a href="museum.html" class="admin-link museum-link">数字博物馆</a>
-        <a href="admin/index.html" class="admin-link" target="_blank" data-i18n="editor">本地数据编辑</a>
 
         <div id="loading" class="loading">
             <div class="loading-spinner"></div>
@@ -135,8 +155,9 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.min.js"></script>
+    <script src="vendor/leaflet.js"></script>
+    <script src="vendor/leaflet.polylineDecorator.min.js"></script>
+    <script src="js/shell.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

@@ -3,25 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>长征星火数字博物馆</title>
+  <link rel="icon" href="data:,">
+  <title>红飘带项目数字博物馆</title>
+  <meta name="description" content="红飘带项目数字博物馆：从路线进入名字，沿着长征路线查看人物、英烈、地点、战役与史料考证，证据分层与多源口径并存。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="红飘带项目数字博物馆">
+  <meta property="og:description" content="让地图上的每一步，都回到一个名字与一段命运。">
+  <meta property="og:image" content="docs/readme-home.png">
+  <link rel="alternate" hreflang="en" href="index-en.html">
   <link rel="stylesheet" href="css/museum.css">
+  <link rel="stylesheet" href="css/shell.css">
 </head>
-<body>
+<body class="page-museum">
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <nav class="site-nav" aria-label="全站导航">
+    <a class="sn-brand" href="museum.html">红飘带项目</a>
+    <a href="museum.html">数字博物馆</a>
+    <a href="map.html">路线地图</a>
+    <a href="explore.html">从这里进入</a>
+    <a href="museum-immersive.html">沉浸展厅</a>
+    <a href="index-en.html" class="sn-lang" hreflang="en" lang="en">EN</a>
+    <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">减弱动效</button>
+  </nav>
   <div class="museum-shell" id="top">
     <aside class="museum-rail">
       <a class="museum-brand" href="#top" aria-label="返回总序厅">
         <span class="brand-mark">征</span>
-        <span>长征星火<br>数字博物馆</span>
+        <span>红飘带项目<br>数字博物馆</span>
       </a>
-      <nav class="hall-nav" id="hall-nav" aria-label="展厅导航"></nav>
+      <nav class="hall-nav" id="hall-nav" aria-label="视角导航"></nav>
       <div class="rail-actions">
         <a href="museum-immersive.html">沉浸展厅</a>
         <a href="map.html">路线地图</a>
-        <a href="admin/index.html">数据后台</a>
       </div>
     </aside>
 
-    <main class="museum-main">
+    <main class="museum-main" id="main-content" tabindex="-1">
       <section class="museum-hero" aria-labelledby="museum-title">
         <div class="hero-media" aria-hidden="true"></div>
         <div class="hero-content">
@@ -60,7 +77,7 @@
         </div>
         <div class="route-layout">
           <div class="live-map-panel">
-            <iframe title="红军长征星火路线" src="map.html"></iframe>
+            <iframe title="红飘带项目路线地图" src="map.html?embed=1" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
           </div>
           <div class="route-copy" id="route-exhibit"></div>
         </div>
@@ -166,23 +183,53 @@
         <div class="memorial-panel" id="memorial-panel"></div>
       </section>
 
-      <!-- 反馈(2026-05-28)：新增「新长征」板块。权威图文素材待补，先建框架，不臆造行程/讲话 -->
+      <!-- 反馈(2026-05-28)：新增「新长征」板块。素材均来自中国政府网/新华社/人民网/共产党员网公开页面，逐字引文可核验；图片版权与转载授权上线前另行审查。 -->
       <section class="hall-section new-longmarch-hall" id="new-longmarch" aria-labelledby="new-longmarch-title">
         <div class="section-heading">
           <p class="eyebrow">延伸视角</p>
-          <h2 id="new-longmarch-title">新长征 · 一代人有一代人的长征</h2>
+          <h2 id="new-longmarch-title">新长征 · 每一代人的长征路</h2>
         </div>
         <div class="new-longmarch-panel">
           <blockquote class="new-longmarch-quote">每一代人有每一代人的长征路，每一代人都要走好自己的长征路。</blockquote>
-          <p class="new-longmarch-cite">—— 习近平《在纪念红军长征胜利80周年大会上的讲话》，2016年10月21日 · <a href="http://www.gov.cn/xinwen/2016-10/21/content_5123324.htm" target="_blank" rel="noopener">中国政府网原文</a></p>
-          <p class="new-longmarch-note">本板块用于呈现新时代与长征精神的接续：重要论述、调研足迹与相关影像资料。<strong>内容框架已就位，权威图文素材待补</strong>——请以官方公开发布来源为准审校后再上线展示，避免未经核实的行程与表述。</p>
-          <p class="new-longmarch-note">补充论述："一代人有一代人的长征，一代人有一代人的担当"出自《在纪念五四运动100周年大会上的讲话》（2019年4月30日），<a href="http://www.gov.cn/xinwen/2019-04/30/content_5387462.htm" target="_blank" rel="noopener">中国政府网原文</a>。两处表述出处不同，展示时请勿混用。</p>
-          <div class="new-longmarch-slots" id="new-longmarch-slots">
-            <div class="new-longmarch-slot">重要论述</div>
-            <div class="new-longmarch-slot">调研足迹</div>
-            <div class="new-longmarch-slot">相关影像</div>
+          <p class="new-longmarch-cite">—— 习近平《在纪念红军长征胜利80周年大会上的讲话》，2016年10月21日 · <a href="https://www.gov.cn/xinwen/2016-10/21/content_5122887.htm" target="_blank" rel="noopener">中国政府网原文</a></p>
+          <p class="new-longmarch-note">另一处逐字表述："一代人有一代人的长征，一代人有一代人的担当"出自《在纪念五四运动100周年大会上的讲话》（2019年4月30日），<a href="https://www.gov.cn/xinwen/2019-04/30/content_5387964.htm" target="_blank" rel="noopener">中国政府网原文</a>。两处出处不同，请勿混用。</p>
+
+          <h3 class="new-longmarch-subhead">调研足迹（逐字引文 · 权威原文）</h3>
+          <div class="new-longmarch-trail">
+            <article class="nm-stop">
+              <span class="nm-date">2015-06-16</span><h4>贵州遵义 · 红军山烈士陵园、遵义会议会址</h4>
+              <p>“遵义会议作为我们党历史上一次具有伟大转折意义的重要会议……我们要运用好遵义会议历史经验，让遵义会议精神永放光芒。”</p>
+              <a href="https://guizhou.gov.cn/home/tt/202109/t20210913_70066942.html" target="_blank" rel="noopener">贵州省政府网转新华社原文 ↗</a>
+            </article>
+            <article class="nm-stop">
+              <span class="nm-date">2016-07-18</span><h4>宁夏固原 · 将台堡红军长征会师纪念碑</h4>
+              <p>“长征永远在路上。这次专程来这里，就是缅怀先烈、不忘初心，走新的长征路。今天是实现‘两个一百年’奋斗目标的新长征。”</p>
+              <a href="https://www.gov.cn/xinwen/2016-07/20/content_5093261.htm" target="_blank" rel="noopener">中国政府网原文 ↗</a>
+            </article>
+            <article class="nm-stop">
+              <span class="nm-date">2019-05-20</span><h4>江西于都 · 中央红军长征出发纪念碑</h4>
+              <p>“现在是新的长征，我们要重新再出发！”；“当年党和红军在长征途中一次次绝境重生，凭的是革命理想高于天。”</p>
+              <a href="https://www.gov.cn/xinwen/2019-05/21/content_5393359.htm" target="_blank" rel="noopener">中国政府网原文 ↗</a>
+            </article>
+            <article class="nm-stop">
+              <span class="nm-date">2021-04-25</span><h4>广西全州 · 红军长征湘江战役纪念园</h4>
+              <p>“湘江战役是红军长征的壮烈一战，是决定中国革命生死存亡的重要历史事件……困难再大，想想红军长征，想想湘江血战。”</p>
+              <a href="https://www.gov.cn/xinwen/2021-04/26/content_5602232.htm" target="_blank" rel="noopener">中国政府网原文 ↗</a>
+            </article>
+            <article class="nm-stop">
+              <span class="nm-date">2022-10-27</span><h4>陕西延安 · 杨家岭革命旧址、延安革命纪念馆</h4>
+              <p>“延安革命旧址见证了我们党在延安时期领导中国革命、探索马克思主义中国化时代化的光辉历程，是一本永远读不完的书。”</p>
+              <a href="https://www.gov.cn/xinwen/2022-10/27/content_5722232.htm" target="_blank" rel="noopener">中国政府网原文 ↗</a>
+            </article>
           </div>
-        </div>
+
+          <h3 class="new-longmarch-subhead">相关影像（新华社署名 · 中国政府网页面）</h3>
+          <div class="new-longmarch-gallery">
+            <figure><img src="https://www.gov.cn/xinwen/2016-10/21/W020220405124731205460.jpg" alt="习近平在纪念红军长征胜利80周年大会上讲话" loading="lazy" referrerpolicy="no-referrer"><figcaption>2016-10-21 纪念红军长征胜利80周年大会讲话 · 新华社摄 · <a href="https://www.gov.cn/xinwen/2016-10/21/content_5122887.htm" target="_blank" rel="noopener">原文</a></figcaption></figure>
+            <figure><img src="https://www.gov.cn/xinwen/2019-05/20/W020220405322112667716.jpg" alt="习近平在江西于都向中央红军长征出发纪念碑敬献花篮" loading="lazy" referrerpolicy="no-referrer"><figcaption>2019-05-20 于都敬献花篮 · 新华社摄 · <a href="https://www.gov.cn/xinwen/2019-05/20/content_5393179.htm" target="_blank" rel="noopener">原文</a></figcaption></figure>
+            <figure><img src="https://www.gov.cn/xinwen/2022-10/27/W020221210485723890204.jpg" alt="习近平在延安革命纪念馆参观结束时发表重要讲话" loading="lazy" referrerpolicy="no-referrer"><figcaption>2022-10-27 延安革命纪念馆讲话 · 新华社摄 · <a href="https://www.gov.cn/xinwen/2022-10/27/content_5722232.htm" target="_blank" rel="noopener">原文</a></figcaption></figure>
+          </div>
+          <p class="new-longmarch-note">素材均取自中国政府网 / 新华社 / 人民网 / 共产党员网公开页面，逐字引文可核验；图片版权与转载授权需在上架前另行审查。本板块不承担精确行程复刻。</p>        </div>
       </section>
     </main>
   </div>
@@ -196,6 +243,7 @@
   </div>
 
   <div class="loading" id="museum-loading">正在加载展馆数据...</div>
+  <script src="js/shell.js"></script>
   <script src="js/museum.js"></script>
 </body>
 </html>

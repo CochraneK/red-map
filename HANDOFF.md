@@ -72,10 +72,28 @@ Keep the public museum/map reproducible from structured sources while reducing h
 - Literature gaps filled (07_文献抽取补录.json): +3 events (南方游击战争/扎西张闻天负总责/苟坝三人小组), +3 persons (项英/陈毅/瞿秋白), +9 links. Corrected 程子华政委 in r25_19350918_yongping_meeting.
 - `import_extended_events.py` now accepts an optional JSON path argument (defaults to 04_extended_events.json).
 
+## 2026-11-26 更名（v35）
+
+展示名为**红飘带项目（Red Ribbon Project）**。仓库路径 `red-map`、页面文件名、数据 ID、来源 ID、深链与 Pages 地址均保留；文档与前台自指文案已改。新增条目时沿用既有 ID 命名规则，不要按展示名改 ID。
+
+事件详情中的 poem 卡（9 条）、result / casualties 行与中文日期格式曾在上游历史中被误删，v35 已恢复并有 `browser_gate.py` 断言；不要再次以「紧凑卡片」为由移除，除非同时移除数据层。
+
+路线颜色为红色系（v37 FINAL，用户裁定「听他的」按飞书会议口径，v36 多色方案作废）；`subjects.csv::color` 是唯一色源，敌军线必须读取 force.color，不得硬编码。新增事件可用 `tools/import_meeting_feedback.py` 模式（JSON 数据 + 幂等脚本）。行军层新增 >180 天时间窗硬门禁，白名单需人工核验理由。
+
+## 2026-11-26 UI 发布闭环（v34）
+
+- 读 `css/shell.css` 与 `js/shell.js` 再改任何页面：它们是全站 token、导航、焦点、动效与嵌入模式的单一来源，最后加载 / 最先初始化。
+- `css/style.css` 已重写为 296 行、零 `!important`、零 v6→v22 补丁层；新增页面样式优先用 `--ds-*` token，不要恢复地层。
+- 公开页面不得再放 `admin/index.html` 链接；后台仍可直接访问 `/admin/index.html`，其导入默认 `certainty=low`。
+- 地图 iframe 用 `map.html?embed=1`；`?embed=1` 会隐藏共享导航与详情入口，避免博物馆套博物馆。
+- 发布前除 `python tools/pipeline.py` 外必须跑 `python tools/browser_gate.py`（CI 已接）；基线在 `tests/baselines/`，设计变更用 `--update` 重拍。
+- Leaflet CDN 带 SRI；Three.js / axe-core 已本地化到 `vendor/`。改 CDN 版本必须重算 SRI。
+
 ## Validation
 
 ```bash
 python tools/pipeline.py
+python tools/browser_gate.py
 ```
 
 ## 2026-11-24 update — P0 + P1 refactor complete (v31)
