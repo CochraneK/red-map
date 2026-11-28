@@ -45,6 +45,8 @@
         </div>
 
         <div id="force-panel" class="force-panel">
+            <button type="button" id="force-panel-collapse" class="panel-collapse" aria-expanded="true" aria-controls="force-panel-body" title="折叠路线面板">−</button>
+            <div id="force-panel-body" class="force-panel-body">
             <div class="map-filter-box" id="map-filter-box">
                 <div class="map-filter-row" role="group" aria-label="时空范围">
                     <button type="button" class="filter-pill active" data-scope="core" data-i18n="scopeCore">核心长征 1934–36</button>
@@ -60,6 +62,7 @@
             <h3 data-i18n="routes">路线</h3>
             <div id="force-list" class="force-list"></div>
             <button type="button" id="memorial-toggle" class="memorial-toggle" aria-pressed="false">◈ 烈士纪念设施</button>
+            </div>
         </div>
 
         <div id="place-panel" class="place-panel">

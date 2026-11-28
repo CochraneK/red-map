@@ -134,6 +134,7 @@ async function initApp() {
     applyQueryState();
     bindHashNavigation();
     bindPlaybackA11y();
+    fitAllEvents();  // 首屏按面板留白取景，东北/海南不被压在边上
     renderCurrentState(true);
     urlSyncReady = true;
     hideLoading();
@@ -286,9 +287,30 @@ function normalizeType(type) {
 function initMap() {
   map = L.map('map', { center:[32.6,106.5], zoom:5, minZoom:4, maxZoom:10, zoomControl:false, attributionControl:true, scrollWheelZoom:true });
   L.tileLayer(TILE_URL, { attribution:'&copy; 高德地图 / AutoNavi（中文底图）', subdomains:['1','2','3','4'], maxZoom:18 }).addTo(map);
-  map.setMaxBounds(L.latLngBounds([18,94],[43,125]));
+  // 边界必须覆盖东北抗联（最北 45.8°N/130°E）与琼崖（最南 18.5°N）；原来 43/125 把抗联锁在界外
+  map.setMaxBounds(L.latLngBounds([15, 70], [58, 135]));
   L.control.zoom({ position:'bottomright' }).addTo(map);
   map.on('zoomend', () => { currentZoom = map.getZoom(); renderCurrentState(false); });
+}
+
+/* 视口安全边距：右侧路线面板 / 左侧详情卡 / 底部时间轴会遮住地图边缘。
+   用 fitBounds 的 padding 让内容落进可见区域，而不是让用户自己拖。 */
+function safePadding() {
+  const w = window.innerWidth;
+  if (w <= 900) return { paddingTopLeft: [8, 8], paddingBottomRight: [8, 220] };
+  // 右侧路线面板 300px + 底部时间轴 159px + 左右余量；把地图内容推到可见区中央
+  return { paddingTopLeft: [360, 90], paddingBottomRight: [350, 230] };
+}
+function fitAllEvents() {
+  if (!map) return;
+  // 只按“实际要显示的事件”取界，避免 historiography 的海外点把视野拉到南亚
+  const pts = sortedEvents
+    .filter(e => e.location?.coordinates)
+    .map(e => e.location.coordinates)
+    .filter(p => p[1] >= 70 && p[1] <= 135 && p[0] >= 15 && p[0] <= 58);
+  if (!pts.length) return;
+  const pad = safePadding();
+  map.fitBounds(L.latLngBounds(pts), { ...pad, maxZoom: 6, animate: false });
 }
 
 function initForcePanel() {
@@ -390,6 +412,16 @@ function bindPanelClose() {
   forceToggle?.addEventListener('click', () => {
     const open = forcePanel?.classList.toggle('show');
     forceToggle.setAttribute('aria-expanded', String(!!open));
+  });
+  // 桌面端路线面板折叠/展开：让出地图边缘，东北/海南不再被压住
+  const collapse = document.getElementById('force-panel-collapse');
+  collapse?.addEventListener('click', () => {
+    const folded = forcePanel?.classList.toggle('folded');
+    collapse.setAttribute('aria-expanded', String(!folded));
+    collapse.textContent = folded ? '+' : '−';
+    collapse.title = folded ? '展开路线面板' : '折叠路线面板';
+    // 折叠后地图视野重新避开浮层
+    if (!folded) fitAllEvents();
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { setOpen(false); forcePanel?.classList.remove('show'); forceToggle?.setAttribute('aria-expanded', 'false'); }
@@ -1117,9 +1149,8 @@ function updateEventPanel(event) {
   document.getElementById('map-variant-toggle')?.addEventListener('click', () => {
     document.getElementById('map-variant-list')?.classList.toggle('hidden');
   });
-  const isCompact = window.matchMedia('(max-width: 900px)').matches;
-  if (!isCompact) panel.classList.add('show');
-  else document.getElementById('event-panel-toggle')?.setAttribute('aria-expanded', 'false');
+  // 事件卡不再随每次渲染自动弹出（会盖住地图左上/海南方向）；用户点 marker 或“事件详情”才展开
+  document.getElementById('event-panel-toggle')?.setAttribute('aria-expanded', 'false');
 }
 function getPopupHTML(event, force) {
   const firstSrc = (event.sourceIds || []).map(id => sourceById.get(id)?.title).filter(Boolean)[0] || '';

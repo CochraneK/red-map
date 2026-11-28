@@ -35,6 +35,11 @@ body { background: var(--rm-bg); color: var(--rm-ink); overscroll-behavior: none
 
 /* 右侧：路线与筛选 */
 .force-panel { position: absolute; top: 56px; right: 16px; z-index: 1000; width: 300px; max-height: calc(100% - 72px); display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; overflow: hidden; background: var(--rm-paper); border: 1px solid var(--rm-line); box-shadow: var(--rm-shadow); backdrop-filter: blur(12px); }
+.force-panel-body { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.panel-collapse { position: absolute; top: 8px; right: 10px; width: 24px; height: 24px; line-height: 20px; padding: 0; border: 1px solid var(--rm-line); border-radius: 6px; background: var(--rm-solid); color: var(--rm-ink); font-size: 15px; font-weight: 700; cursor: pointer; }
+.force-panel.folded { width: 40px; padding: 8px 6px; }
+.force-panel.folded .force-panel-body { display: none; }
+.force-panel.folded .panel-collapse { right: 7px; }
 .force-panel h3 { margin: 0; font-size: 13px; font-weight: 900; letter-spacing: .12em; color: var(--rm-ink); }
 .map-filter-box { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--rm-line); }
 .map-filter-row { display: flex; gap: 5px; }
