@@ -1,7 +1,7 @@
 /* ============================================================
    shell.css — 全站共享设计层（最后加载）
    统一 token、导航、跳过链接、焦点可见、减弱动效。
-   页面专属样式在各自的 style.css / museum.css / explore.css / immersive.css。
+   页面专属样式在各自的 style.css / museum.css / explore.css / scroll.css。
    ============================================================ */
 
 :root {
@@ -125,8 +125,7 @@ body.page-map { overflow: hidden; }
 body.page-map #container { height: calc(100vh - var(--ds-nav-h)); }
 body.page-map .museum-link { display: none; }
 body.page-map .header { top: 0; }
-body.page-immersive { overflow: hidden; }
-body.page-immersive .immersive-shell { height: calc(100vh - var(--ds-nav-h)); }
+body.page-scroll { overflow-x: hidden; }
 body.page-museum .museum-shell { min-height: calc(100vh - var(--ds-nav-h)); }
 body.page-museum .museum-rail { top: var(--ds-nav-h); height: calc(100vh - var(--ds-nav-h)); }
 

@@ -227,10 +227,10 @@ python tools\check_project.py
 ├── museum-immersive.html         # Three.js 沉浸式 3D 展厅
 ├── css/style.css                 # 前台样式
 ├── css/museum.css                # 数字博物馆样式
-├── css/immersive.css             # 沉浸式展厅样式
+├── css/scroll.css                # 长征长卷样式（叙事滚动，无 WebGL）
 ├── js/app.js                     # 前台交互逻辑
 ├── js/museum.js                  # 数字博物馆交互逻辑
-├── js/immersive.js               # Three.js 沉浸式展厅逻辑
+├── js/scroll.js                  # 长征长卷交互（进度轨/淡入/名字墙）
 ├── data/long_march_events.json   # 前台读取的数据文件
 ├── data_edit/                    # 人工维护表格
 ├── admin/                        # 本地数据编辑器
