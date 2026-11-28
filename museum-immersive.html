@@ -3,63 +3,180 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>红飘带项目沉浸展厅</title>
-  <meta name="description" content="红飘带项目沉浸式三维展厅：以走廊式漫游查看事件、人物、地点与牺牲展板（实验性增强页面，提供静态目录回退）。">
+  <title>长征长卷 · 红飘带项目</title>
+  <meta name="description" content="红飘带项目叙事长卷：从瑞金星火到会师纪念，以七幅定制视觉呈现长征的路、围、渡、代价与汇流。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="红飘带项目沉浸展厅">
+  <meta property="og:title" content="长征长卷 · 红飘带项目">
+  <meta property="og:description" content="从星火到会师，一条可滚动的长卷。">
   <meta property="og:image" content="docs/readme-home.png">
-  <link rel="stylesheet" href="css/immersive.css">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/scroll.css">
   <link rel="stylesheet" href="css/shell.css">
 </head>
-<body class="page-immersive">
-  <a class="skip-link" href="#immersive-fallback">跳到静态目录</a>
+<body class="page-scroll">
+  <a class="skip-link" href="#scroll-main">跳到长卷正文</a>
   <nav class="site-nav" aria-label="全站导航">
     <a class="sn-brand" href="museum.html">红飘带项目</a>
     <a href="museum.html">数字博物馆</a>
     <a href="map.html">路线地图</a>
     <a href="explore.html">从这里进入</a>
-    <a href="museum-immersive.html">沉浸展厅</a>
+    <a href="museum-immersive.html" aria-current="page">长征长卷</a>
     <a href="index-en.html" class="sn-lang" hreflang="en" lang="en">EN</a>
     <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">减弱动效</button>
   </nav>
-  <main class="immersive-shell">
-    <div class="immersive-scene" id="immersive-scene" role="img" aria-label="红飘带项目沉浸式三维展厅"></div>
 
-    <header class="immersive-topbar">
-      <a class="immersive-brand" href="museum.html#top">
-        <span>红飘带项目</span>
-        <strong>沉浸展厅</strong>
-      </a>
-      <nav class="immersive-modes" aria-label="沉浸展厅视角">
-        <button class="active" type="button" data-mode="overview">总览</button>
-        <button type="button" data-mode="events">事件</button>
-        <button type="button" data-mode="persons">人物</button>
-        <button type="button" data-mode="places">地点</button>
-        <button type="button" data-mode="martyrs">牺牲</button>
-      </nav>
-      <a class="immersive-link" href="museum.html#catalog">资料目录</a>
-    </header>
-
-    <section class="focus-panel" id="focus-panel" aria-live="polite">
-      <p class="eyebrow">IMMERSIVE VIEW</p>
-      <h1>红飘带项目展厅</h1>
-      <p id="immersive-hero-copy">正在汇总全馆事件、人物与多路红军路线，搭建实验性三维漫游展厅……</p>
-      <div class="focus-meta" id="focus-meta"></div>
-      <a class="focus-action" id="focus-action" href="museum.html#catalog">进入资料目录</a>
-      <p id="immersive-fallback" class="sr-only">三维展厅为实验性增强。若浏览器不支持 WebGL 或偏好减弱动效，请使用上方导航进入数字博物馆的静态资料目录。</p>
+  <main id="scroll-main">
+    <!-- 序：火种 -->
+    <section class="chapter chapter--seed" id="ch-seed" data-chapter="01">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="seedGlow"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".9"/><stop offset="1" stop-color="#b3261e" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="400" cy="440" r="300" fill="url(#seedGlow)"/>
+          <path d="M400 380 C 388 420, 372 452, 400 500 C 428 452, 412 420, 400 380Z" fill="#e8462e"/>
+          <path d="M400 412 C 394 438, 388 458, 400 484 C 412 458, 406 438, 400 412Z" fill="#ffd9a0"/>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">序章 · 1934 冬</p>
+        <h1>从一个火种开始</h1>
+        <p class="chapter-lead">瑞金。决策已下，队伍集结。最初只是一点微光，没人知道它会烧过半个中国。</p>
+        <p class="chapter-meta">起点 1932-12 · 中央苏区</p>
+      </div>
+      <a class="scroll-cue" href="#ch-routes" aria-label="向下滚动到下一章">向下 <span aria-hidden="true">↓</span></a>
     </section>
 
-    <aside class="index-strip" id="immersive-index" aria-label="展厅索引"></aside>
-    <div class="walk-controls" aria-label="展厅漫游控制">
-      <button type="button" data-walk="prev">后退</button>
-      <strong id="walk-current">01 / 07</strong>
-      <button type="button" data-walk="next">前进</button>
-      <span>滚轮 / W S / 方向键</span>
-    </div>
-    <div class="immersive-loading" id="immersive-loading">正在搭建沉浸展厅...</div>
+    <!-- 一：分路 -->
+    <section class="chapter chapter--routes" id="ch-routes" data-chapter="02">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 900 700" preserveAspectRatio="xMidYMid meet">
+          <g fill="none" stroke-width="3" stroke-linecap="round">
+            <path d="M120 350 C 300 340, 420 250, 780 170" stroke="#d3212c"/>
+            <path d="M120 350 C 320 380, 460 330, 800 300" stroke="#e6550d"/>
+            <path d="M120 350 C 280 420, 460 480, 780 430" stroke="#4575b4"/>
+            <path d="M120 350 C 300 480, 480 560, 800 560" stroke="#1a9850"/>
+            <path d="M120 350 C 260 540, 420 620, 700 650" stroke="#984ea3"/>
+          </g>
+          <circle cx="120" cy="350" r="9" fill="#ffd9a0"/>
+          <g font-size="15" fill="#d9d2c4" font-family="sans-serif">
+            <text x="700" y="160">红一方面军</text><text x="710" y="290">红二十五军</text>
+            <text x="700" y="420">红四方面军</text><text x="710" y="550">红二方面军</text>
+            <text x="620" y="640">陕甘红军</text>
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">第一章 · 星火铺开</p>
+        <h2>五路各自成线</h2>
+        <p class="chapter-lead">不是一条队伍在走。红一、红二十五、红四、红二、陕甘红军，各自出发、各自跋涉，地图上五条线并行推进。</p>
+        <p class="chapter-meta">550 条事件 · 5 路主力 · 全局时间轴下独立连线</p>
+      </div>
+    </section>
+
+    <!-- 二：围堵 -->
+    <section class="chapter chapter--siege" id="ch-siege" data-chapter="03">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet">
+          <circle cx="400" cy="400" r="70" fill="none" stroke="#d3212c" stroke-width="3"/>
+          <circle cx="400" cy="400" r="16" fill="#e8462e"/>
+          <g stroke="#8a8a86" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+            <path d="M80 180 L300 330"/><path d="M720 180 L500 330"/>
+            <path d="M80 620 L300 470"/><path d="M720 620 L500 470"/>
+            <path d="M400 60 L400 300"/><path d="M400 740 L400 500"/>
+          </g>
+          <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#8a8a86"/></marker></defs>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">第二章 · 围追堵截</p>
+        <h2>四条线在收拢</h2>
+        <p class="chapter-lead">国民党军从四面压来。这条灰线是压力示意，不是精确部署——它只说明一件事：空隙在变小。</p>
+        <p class="chapter-meta">敌军叙事层 · 概括性示意，非军事重建</p>
+      </div>
+    </section>
+
+    <!-- 三：渡险 -->
+    <section class="chapter chapter--crossing" id="ch-crossing" data-chapter="04">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 900 700" preserveAspectRatio="xMidYMid meet">
+          <path d="M0 430 C 180 360, 320 500, 480 400 C 640 300, 760 420, 900 350" fill="none" stroke="#4575b4" stroke-width="26" opacity=".35"/>
+          <path d="M0 430 C 180 360, 320 500, 480 400 C 640 300, 760 420, 900 350" fill="none" stroke="#d9d2c4" stroke-width="2" stroke-dasharray="6 8"/>
+          <path d="M200 470 L700 330" stroke="#d3212c" stroke-width="4" fill="none"/>
+          <g fill="#e8462e">
+            <circle cx="270" cy="452" r="7"/><circle cx="360" cy="430" r="7"/><circle cx="450" cy="409" r="7"/>
+            <circle cx="540" cy="387" r="7"/><circle cx="630" cy="365" r="7"/>
+          </g>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">第三章 · 渡险</p>
+        <h2>江河与铁索</h2>
+        <p class="chapter-lead">乌江、金沙江、大渡河、泸定桥。三十五条渡险记录，每一次都是把生死押在一条线上。</p>
+        <p class="chapter-meta">35 条渡险事件 · 权威+一手分层标注</p>
+      </div>
+    </section>
+
+    <!-- 四：代价 -->
+    <section class="chapter chapter--cost" id="ch-cost" data-chapter="05">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 900 700" preserveAspectRatio="xMidYMid meet" id="names-svg">
+          <g id="names-grid" fill="#d9d2c4" font-size="13" font-family="serif" opacity=".72"></g>
+          <path d="M60 620 L840 620" stroke="#b3261e" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">第四章 · 暗线</p>
+        <h2>路线之外，是名字</h2>
+        <p class="chapter-lead">19 条牺牲记录，150 位人物档案。有些人只留下姓名、籍贯、部队——缺失的照片与细节，本身也是展览的一部分。</p>
+        <p class="chapter-meta">19 牺牲事件 · 150 人物 · 14 英烈展板 · 72 代价记录</p>
+      </div>
+    </section>
+
+    <!-- 五：会师 -->
+    <section class="chapter chapter--join" id="ch-join" data-chapter="06">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 900 700" preserveAspectRatio="xMidYMid meet">
+          <g fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M60 130 C 300 160, 480 300, 820 350" stroke="#d3212c"/>
+            <path d="M60 280 C 320 300, 500 330, 820 350" stroke="#e6550d"/>
+            <path d="M60 430 C 300 410, 520 370, 820 350" stroke="#4575b4"/>
+            <path d="M60 580 C 320 540, 540 420, 820 350" stroke="#1a9850"/>
+          </g>
+          <circle cx="820" cy="350" r="18" fill="#e8462e"/>
+          <circle cx="820" cy="350" r="42" fill="none" stroke="#ffd9a0" stroke-width="2" opacity=".6"/>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">第五章 · 汇流</p>
+        <h2>终点是会师</h2>
+        <p class="chapter-lead">懋功、会宁、将台堡……十五条会师记录，散落的星火终于汇成一股。路线在地图上收束，叙事也在此落脚。</p>
+        <p class="chapter-meta">15 会师记录 · 1936-10 三大主力会师</p>
+      </div>
+    </section>
+
+    <!-- 终：纪念 -->
+    <section class="chapter chapter--end" id="ch-end" data-chapter="07">
+      <div class="chapter-art" aria-hidden="true">
+        <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet">
+          <path d="M120 480 C 260 300, 380 420, 520 220 C 600 110, 660 160, 700 90" fill="none" stroke="#d3212c" stroke-width="18" stroke-linecap="round"/>
+          <path d="M120 480 C 260 300, 380 420, 520 220 C 600 110, 660 160, 700 90" fill="none" stroke="#ffd9a0" stroke-width="2" opacity=".5"/>
+        </svg>
+      </div>
+      <div class="chapter-text">
+        <p class="chapter-kicker">尾声 · 纪念</p>
+        <h2>一条红飘带</h2>
+        <p class="chapter-lead">两万五千里，约二十万人出发，五到六万人抵达。数字是约数，但那条从瑞金飘到西北的红线是真的。</p>
+        <p class="chapter-meta">数据为策展口径，非精确统计 · 详见博物馆「资料层」</p>
+        <div class="end-actions">
+          <a href="map.html">回到路线地图 →</a>
+          <a href="museum.html#catalog">进入资料目录 →</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="js/shell.js"></script>
-  <script type="module" src="js/immersive.js"></script>
+  <script src="js/scroll.js"></script>
 </body>
 </html>

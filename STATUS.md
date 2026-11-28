@@ -190,6 +190,16 @@ User asked to add classic films (四渡赤水/长征/古田会议), books, video
 - **验收**：`python tools/pipeline.py` 全绿（subjects=12, sources=111, events=606, persons=150, variants=24）；Edge 无头浏览器冒烟测试 4 页与深链均 0 报错。
 - **下一步（P2）**：清理剩余 210 条 `low` 游戏线索（目标 <10%）、开采《红军长征记》剩余 ~90 篇清零 31 位零关联人物、清债 34 张外部图片版权、沉淀县镇级历史地名词典 `data_edit/gazetteer.csv`。
 
+## 2026-11-28 3D 展厅重做为长征长卷
+
+- **用户裁定**：「3D 展厅丑死了」→ 选「彻底砍掉 3D，做叙事长卷」。重做 `museum-immersive.html`：7 章纵向滚动长卷，每章一个隐喻视觉（火种/分路/围堵/渡险/名字墙/会师/纪念），内联 SVG 手绘资产，深墨底 + 朱红 + 米白，无 WebGL、无卡片看板。
+- 新增 `css/scroll.css`（定制视觉）+ `js/scroll.js`（进度轨/IntersectionObserver 淡入/名字墙）；导航文案「沉浸展厅」→「长征长卷」；移除 shell.css 旧 page-immersive 规则。
+- 旧 `js/immersive.js` / `css/immersive.css` / `vendor/three.module.js` 已无页面引用，保留归档（不删除用户数据），vendor/LICENSES.md 标注 three.js 当前未使用。
+- 验收：7 章全渲染、0 运行时错误；`browser_gate.py --update` 后连跑两次全绿；截图在 `research_private/ui_audit/scroll_review/`。
+- 修两处文案/视觉 bug：「decision 已下」中英混杂 → 「决策已下」；名字墙字号 13→24。
+
+---
+
 ## 2026-11-28 Leaflet 本地化（修复空白地图页）
 
 - **问题**：用户预览发现 `map.html` 在 CDN 不可达时只剩页面骨架（导航/筛选/时间轴），地图区域全白——jsdelivr 连不上时 `L is not defined`，整个地图崩。
