@@ -190,6 +190,15 @@ User asked to add classic films (四渡赤水/长征/古田会议), books, video
 - **验收**：`python tools/pipeline.py` 全绿（subjects=12, sources=111, events=606, persons=150, variants=24）；Edge 无头浏览器冒烟测试 4 页与深链均 0 报错。
 - **下一步（P2）**：清理剩余 210 条 `low` 游戏线索（目标 <10%）、开采《红军长征记》剩余 ~90 篇清零 31 位零关联人物、清债 34 张外部图片版权、沉淀县镇级历史地名词典 `data_edit/gazetteer.csv`。
 
+## 2026-11-28 修复四支星火纵队地图不可见
+
+- **问题**：用户反馈「西路军/琼崖/东北抗联/东江纵队主体我地图上怎么没见」。核查：四支共 58 条事件全部 `layer=spark_march`，而地图默认 `scopeMode='core'` 只放行 `layer=march`——数据在，默认被过滤，必须手动点「全域星火」才出现。
+- **修复**（选方案一：默认可见，不动数据层）：`js/app.js` 新增 `CORE_SPARK_FORCES` 白名单（red_west_route/spark_qiongya/spark_dongbei/spark_dongjiang），`eventPassesFilters` 在 core 模式放行这四支的 spark_march；筛选摘要新增「含星火 N」标注；地图副标题改为「延伸至1927–1955」，消除与动态时间轴刻度的语义冲突。
+- 效果：默认 core 节点 386→441，摘要显示「含星火 55」；截图确认东北抗联（右上橙线）、琼崖（海南红线）、西路军（西北深线）均可见。其余 spark_march（1927-33 早期）仍归全域，保持「核心长征」语义不被稀释。
+- 验收：pipeline / check_project / browser_gate（连跑两次）全绿。
+
+---
+
 ## 2026-11-28 3D 展厅重做为长征长卷
 
 - **用户裁定**：「3D 展厅丑死了」→ 选「彻底砍掉 3D，做叙事长卷」。重做 `museum-immersive.html`：7 章纵向滚动长卷，每章一个隐喻视觉（火种/分路/围堵/渡险/名字墙/会师/纪念），内联 SVG 手绘资产，深墨底 + 朱红 + 米白，无 WebGL、无卡片看板。
