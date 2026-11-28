@@ -101,7 +101,7 @@ data_edit/person_events.csv
 
 数字博物馆页面为 `museum.html`。展厅层级在 `museum_halls.csv` 中维护；展板在 `exhibits.csv` 中维护；档案、物件、纪念设施类内容在 `artifacts.csv` 中维护。
 
-`red-map` 路线地图作为第一展厅的展板，使用 iframe 嵌入 `map.html`。`index.html` 是数字博物馆首页入口；其他展板通过 `relatedEventIds` 和 `relatedPersonIds` 连接到事件与人物档案。
+`红飘带项目` 路线地图作为第一展厅的展板，使用 iframe 嵌入 `map.html`。`index.html` 是数字博物馆首页入口；其他展板通过 `relatedEventIds` 和 `relatedPersonIds` 连接到事件与人物档案。
 
 图片资产在 `visual_assets.csv` 中维护。`targetType` 支持 `hero`、`hall`、`exhibit`、`event`、`person`、`artifact`；`targetId` 必须对应相应表中的 ID。新增网上图片时，应同时填写 `imagePageUrl`、`credit` 和 `license`，方便上线前审校版权与来源。
 

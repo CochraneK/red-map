@@ -30,6 +30,10 @@ Game-derived clues are adjudicated in exactly four auditable classes — `UPGRAD
 
 Repository-maintenance automation may validate references, schemas, certainty labels and provenance fields. It must not silently adjudicate contested historical interpretations or replace human source review.
 
+## Route colors
+
+**Decision (2026-11-26, v37, FINAL)**: user ruled "听他的" = follow the 2026-05-28 Feishu meeting; route colors reverted to the red-dominant palette. v36's multi-color decision is void. `data_edit/subjects.csv::color` is the single color source: 红一方面军 `#d3212c` (flag red), other main forces in lighter/deeper reds/orange/red-purple, KMT black `#1a1a1a`, Japan dark grey `#2b2b2b`. `js/app.js::getRouteOptions()` MUST read `force.color`; never hard-code enemy colors (v37 fixed a `#777` hard-code bug). Colors are interpretive, not historical claims.
+
 ## Coordinates and visual narration
 
 Map coordinates, route interpolation and pursuit/blockade layers are visualization devices unless exact precision is separately sourced.

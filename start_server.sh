@@ -2,7 +2,7 @@
 cd "$(dirname "$0")"
 PORT=8000
 echo "========================================"
-echo " Long March Spark Routes - Local Server"
+echo " Red Ribbon Project - Local Server"
 echo "========================================"
 echo "Digital museum:   http://localhost:${PORT}/museum.html"
 echo "Chinese home page: http://localhost:${PORT}/"

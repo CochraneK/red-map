@@ -27,6 +27,16 @@ jobs:
       - name: Project checks
         run: python tools/check_project.py
 
+      - name: Research coverage report (diagnostic)
+        run: python tools/research_coverage.py
+
+      - name: Browser gate (a11y + interactions + visual baselines)
+        run: |
+          python -m pip install --quiet playwright pillow
+          python -m playwright install --with-deps chromium
+          python tools/browser_gate.py
+          # Lighthouse 在 CI 有完整 Chrome 环境；本机 npx 下载失败时门禁自动 WARN 跳过
+
       - name: Private research must never be tracked
         shell: bash
         run: |

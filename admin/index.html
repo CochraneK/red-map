@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -48,7 +48,7 @@
         <header class="section-header"><h1>数据导入</h1></header>
         <div class="import-options">
           <div class="import-card"><h3>从 JSON 文件导入</h3><p>替换当前浏览器内存中的数据。</p><input type="file" id="import-file" accept=".json" hidden><button class="btn btn-secondary" id="select-json-btn" type="button">选择 JSON</button></div>
-          <div class="import-card"><h3>从 Excel/CSV 粘贴事件</h3><p>格式：日期,主体ID,类型,标题,地点,纬度,经度,描述,人物。日期支持 YYYYMMDD。</p><textarea id="import-textarea" placeholder="19350115,red_first,会议,遵义会议召开,贵州遵义,27.70,106.93,……,毛泽东;周恩来"></textarea><button class="btn btn-secondary" id="import-paste-btn">导入粘贴内容</button></div>
+          <div class="import-card"><h3>从 Excel/CSV 粘贴事件</h3><p>格式：日期,主体ID,类型,标题,地点,纬度,经度,描述,人物。日期支持 YYYYMMDD。</p><textarea id="import-textarea" placeholder="19350115,red_first,会议,遵义会议召开,贵州遵义,27.70,106.93,……,毛泽东;周恩来"></textarea><div class="import-certainty"><label for="import-certainty">证据等级</label><select id="import-certainty"><option value="low" selected>low · 待证线索</option><option value="medium">medium · 一手见闻</option><option value="high">high · 需权威来源</option></select><small class="field-hint">默认 low；high 需权威来源支撑。</small></div><button class="btn btn-secondary" id="import-paste-btn">导入粘贴内容</button></div>
         </div>
       </section>
 
@@ -62,6 +62,8 @@
     </main>
   </div>
 
+  <div id="admin-status" role="status" aria-live="polite"></div>
+
   <div id="event-modal" class="modal">
     <div class="modal-content wide">
       <div class="modal-header"><h2 id="event-modal-title">添加事件</h2><button class="modal-close">×</button></div>
@@ -69,6 +71,7 @@
         <form id="event-form">
           <input type="hidden" id="event-id">
           <div class="form-row"><div class="form-group"><label>日期 * <small>YYYYMMDD</small></label><input type="text" id="event-date" placeholder="19350115" inputmode="numeric" required></div><div class="form-group"><label>所属主体 *</label><select id="event-subject" required></select></div><div class="form-group"><label>类型 *</label><select id="event-type" required></select></div><div class="form-group"><label>重要性</label><select id="event-importance"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></div></div>
+          <div class="form-row"><div class="form-group"><label for="event-certainty">证据等级 * <small class="certainty-hint">low=待证线索；medium=一手见闻；high=需权威来源</small></label><select id="event-certainty" required><option value="low" selected>low · 待证线索</option><option value="medium">medium · 一手见闻</option><option value="high">high · 需权威来源</option></select></div><div class="form-group"><label for="event-source-ids">来源 ID <small>可选，逗号或分号分隔</small></label><input type="text" id="event-source-ids" placeholder="如 src_authoritative_01; src_steam_longmarch_1934_1936"></div></div>
           <div class="form-group"><label>事件标题 *</label><input type="text" id="event-title" required></div>
           <div class="form-group"><label>事件描述</label><textarea id="event-description" rows="4"></textarea></div>
           <div class="form-row"><div class="form-group"><label>地点 *</label><input type="text" id="location-name" required></div><div class="form-group"><label>纬度 *</label><input type="number" id="location-lat" step="0.0001" required></div><div class="form-group"><label>经度 *</label><input type="number" id="location-lng" step="0.0001" required></div></div>

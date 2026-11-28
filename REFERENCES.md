@@ -164,9 +164,9 @@
 
 | 文件 | 说明 |
 |---|---|
-| `data_edit/sources.csv` | 111 条来源完整著录（含 author/year/mediaType/citedDetail/usageCount） |
+| `data_edit/sources.csv` | 135 条来源完整著录（含 author/year/mediaType/citedDetail/usageCount） |
 | `data/references.json` | 机器可读版参考书目 |
-| `data/long_march_events.json` | 524 条事件，每条 `sourceIds` 可反查上述来源 |
+| `data/long_march_events.json` | 550 条事件，每条 `sourceIds` 可反查上述来源 |
 
 ## 引用位置统计（摘选）
 
@@ -188,4 +188,4 @@
 | 红二十五军：万里长征赤胆忠心 | 9 | — |
 | 中国工农红军西路军（中央党史和文献研究院） | 7 | — |
 
-*生成日期：2026-11-24；共 111 条来源，其中专著 5、网页 105、数据库 1。*
+*生成日期：2026-11-28；共 135 条来源，其中专著 5、网页 105、数据库 1。*

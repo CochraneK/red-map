@@ -1,4 +1,6 @@
-﻿# 红军长征星火路线
+# 红飘带项目（Red Ribbon Project）
+
+> 项目展示名于 2026-11-26 由「红军长征星火路线」改为「红飘带项目」。仓库路径 `red-map`、数据 ID、来源 ID 与已有深链保持不变，以保证引用稳定。内容与史料口径不变：仍以红军长征为研究对象。
 
 [**在线页面**](https://cochranek.github.io/red-map/) · [**Agent handoff**](HANDOFF.md) · [**当前状态**](STATUS.md) · [**来源 / 资产 provenance**](PROVENANCE_STATUS.md) · [**架构**](docs/architecture.md)
 
@@ -35,8 +37,12 @@ python tools/check_project.py
 - **下属部队展示**：右侧路线面板展示各路红军下属部队，采用小型标签，不额外设置勾选项。
 - **首页即博物馆**：`index.html` 直接进入 `museum.html`；`map.html` 互动路线地图、`index-en.html` 英文路线页、`museum-immersive.html` 沉浸展厅均保留。另有一个可选的主题入口 `explore.html`（按人物/部队/地点/事件四类问题切入，深链到博物馆或地图），默认不启用，可单独打开。
 - **手机端极简模式**：手机端只保留地图与底部播放条，避免卡片遮挡地图。
-- **本地数据编辑器**：后台可编辑事件、主体、颜色、下属部队和统计字段，并支持导出 JSON。
-- **数字博物馆**：`museum.html` 以“总序厅 → 路线展板 → 英烈画像墙 → 人物时间线 → 暗线代价 → 战役转折 → 地点档案 → 资料层 → 策展方法 → 纪念空间”的层级组织内容，`red-map` 是第一展厅的核心展板。
+- **全局时间播放与动态统计**：底部时间轴按事件时间推进；参征、损失、歼俘敌、里程等统计按当前进度实时更新，约数与明确数字分开说明。
+- **诗句落到现场**：《七律·长征》相关诗句随事件在详情卡中呈现，并触发地图叙事横幅（数据层 `poem` 字段，9 条）。
+- **中英文切换**：页面右上角 `English` / `中文` 就地切换文案与日期格式；英文独立页 `index-en.html` 可从全站导航进入。
+- **本地数据编辑器**：后台可编辑事件、主体、颜色、下属部队、结果/损失与统计字段，并支持导出 JSON；公开页面不放后台入口，本地使用时直接打开 `admin/index.html`。
+- **从这里进入（可选入口）**：`explore.html` 按人物/部队/地点/事件四类问题切入，深链到博物馆或地图，已接入全站导航。
+- **数字博物馆**：`museum.html` 以“总序厅 → 路线展板 → 英烈画像墙 → 人物时间线 → 暗线代价 → 战役转折 → 地点档案 → 资料层 → 策展方法 → 纪念空间”的层级组织内容，`red-map` 路线展板（现属红飘带项目）是第一展厅的核心展板。
 - **沉浸式 3D 展厅**：`museum-immersive.html` 在保留原 `museum.html` 页面之外，新增走廊式 Three.js 参观视角。观众可前进、后退、滚轮或键盘漫游；事件、人物与牺牲内容以更克制的展柜式阵列呈现，避免信息漂浮过载。
 - **资料总目录**：博物馆内新增人物、地点、事件、部队四类模块列表，可搜索、统计、跳转到人物详情或路线地图。
 - **人物时间线**：新增人物档案与人物-事件关联表，可围绕每名英雄烈士沉淀出生、参军、战斗、牺牲、纪念等阶段。
@@ -103,6 +109,17 @@ macOS / Linux 用户可运行：
 ```bash
 ./start_server.sh
 ```
+
+## 发布前门禁
+
+除确定性数据流水线外，UI 变更还需跑浏览器门禁（5 页加载、axe 严重违规、交互、移动端、视觉基线）：
+
+```bash
+python tools/pipeline.py
+python tools/browser_gate.py
+```
+
+首次运行或有意改动视觉基线时加 `--update`。详见 [HANDOFF.md](HANDOFF.md)。
 
 ## 数据维护方式
 
@@ -260,7 +277,7 @@ Git 是长期 canonical state。历史候选线索、外部图片许可状态和
 
 ---
 
-# Long March Spark Routes
+# Red Ribbon Project（红飘带项目）
 
 An interactive Long March route project built around the narrative logic of scattered revolutionary “sparks,” multiple marching columns, pursuit and blockade, and final convergence in the northwest. The project keeps each Red Army route visually independent while preserving a global chronological playback order.
 

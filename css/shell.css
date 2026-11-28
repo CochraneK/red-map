@@ -1,0 +1,264 @@
+/* ============================================================
+   shell.css — 全站共享设计层（最后加载）
+   统一 token、导航、跳过链接、焦点可见、减弱动效。
+   页面专属样式在各自的 style.css / museum.css / explore.css / immersive.css。
+   ============================================================ */
+
+:root {
+  /* 颜色：以博物馆的纸感 + 深红为全站基准 */
+  --ds-paper: #fffdf7;
+  --ds-bg: #f3f4ef;
+  --ds-ink: #1b1a18;
+  --ds-muted: #5d5a53;
+  --ds-line: rgba(45, 52, 46, .16);
+  --ds-red: #b3262a;
+  --ds-red-deep: #6f1617;
+  --ds-gold: #a8782a;
+  --ds-nav-bg: #1c201d;
+
+  /* 字阶：正文 ≥15px，元信息 ≥12px */
+  --ds-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  --ds-text: 15px;
+  --ds-small: 13px;
+  --ds-micro: 12px;
+
+  /* 4px 节奏 */
+  --ds-1: 4px;
+  --ds-2: 8px;
+  --ds-3: 12px;
+  --ds-4: 16px;
+  --ds-5: 24px;
+  --ds-6: 32px;
+
+  --ds-radius: 14px;
+  --ds-radius-sm: 9px;
+  --ds-shadow: 0 8px 24px rgba(30, 34, 30, .12);
+  --ds-nav-h: 46px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  padding-top: var(--ds-nav-h);
+  font-family: var(--ds-font);
+  font-size: var(--ds-text);
+  line-height: 1.7;
+}
+
+/* ---------- 跳过链接：键盘用户第一站 ---------- */
+.skip-link {
+  position: fixed;
+  top: var(--ds-nav-h);
+  left: 8px;
+  transform: translateY(-260%);
+  visibility: hidden;
+  z-index: 10000;
+  background: #fff;
+  color: var(--ds-ink);
+  padding: 8px 14px;
+  border: 2px solid var(--ds-red);
+  border-radius: var(--ds-radius-sm);
+  text-decoration: none;
+  font-weight: 800;
+}
+.skip-link:focus, .skip-link:focus-visible { transform: translateY(4px); visibility: visible; }
+
+/* ---------- 全站导航 ---------- */
+.site-nav {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--ds-nav-h);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-2);
+  padding: 0 var(--ds-4);
+  background: var(--ds-nav-bg);
+  color: #fff7ec;
+  border-bottom: 1px solid rgba(255, 255, 255, .16);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.site-nav::-webkit-scrollbar { display: none; }
+.site-nav a {
+  flex: 0 0 auto;
+  line-height: 1.25;
+  color: inherit;
+  text-decoration: none;
+  font-size: var(--ds-small);
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.site-nav a:hover { background: rgba(255, 255, 255, .12); }
+.site-nav .sn-brand {
+  margin-right: auto;
+  font-weight: 800;
+  letter-spacing: .08em;
+  font-size: var(--ds-small);
+  color: #fff;
+}
+.site-nav a[aria-current="page"] { background: var(--ds-red); color: #fff; font-weight: 800; }
+.site-nav .sn-lang { border: 1px solid rgba(255, 255, 255, .34); }
+
+/* ---------- 焦点可见：任何 outline:none 都必须有替代 ---------- */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: 2px;
+}
+body .catalog-card[tabindex]:focus-visible,
+body .portrait-card[tabindex]:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 版面对固定导航的让位 ---------- */
+body.page-map { overflow: hidden; }
+body.page-map #container { height: calc(100vh - var(--ds-nav-h)); }
+body.page-map .museum-link { display: none; }
+body.page-map .header { top: 0; }
+body.page-immersive { overflow: hidden; }
+body.page-immersive .immersive-shell { height: calc(100vh - var(--ds-nav-h)); }
+body.page-museum .museum-shell { min-height: calc(100vh - var(--ds-nav-h)); }
+body.page-museum .museum-rail { top: var(--ds-nav-h); height: calc(100vh - var(--ds-nav-h)); }
+
+/* ---------- 移动端：渐进披露而非隐藏 ---------- */
+.event-panel-toggle, .force-panel-toggle { display: none; }
+@media (max-width: 900px) {
+  .force-panel-toggle {
+    display: block;
+    position: fixed;
+    left: 8px;
+    top: calc(var(--ds-nav-h) + 8px);
+    z-index: 1600;
+    border: 1px solid rgba(45, 52, 46, .3);
+    background: rgba(255, 253, 247, .95);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: var(--ds-small);
+    font-weight: 800;
+    padding: 7px 12px;
+    border-radius: 999px;
+    box-shadow: var(--ds-shadow);
+  }
+  .event-panel-toggle {
+    display: block;
+    position: fixed;
+    right: 8px;
+    top: calc(var(--ds-nav-h) + 8px);
+    z-index: 1600;
+    border: 1px solid rgba(45, 52, 46, .3);
+    background: rgba(255, 253, 247, .95);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: var(--ds-small);
+    font-weight: 800;
+    padding: 7px 12px;
+    border-radius: 999px;
+    box-shadow: var(--ds-shadow);
+  }
+  .event-panel.show {
+    display: block !important;
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: calc(138px + 44px);
+    width: auto;
+    max-width: none;
+    max-height: 48vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    z-index: 1300;
+  }
+  .timeline-control .event-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+}
+@media (max-width: 480px) {
+  .site-nav { padding: 0 var(--ds-2); gap: 2px; }
+  .site-nav a, .motion-toggle { font-size: var(--ds-micro); padding: 5px 8px; }
+}
+
+body.is-embed .site-nav,
+body.is-embed .skip-link,
+body.is-embed .museum-link,
+body.is-embed .admin-link { display: none !important; }
+body.is-embed { padding-top: 0; }
+body.is-embed #container { height: 100vh; }
+
+/* ---------- 对比度修复：WCAG AA 小字 ≥4.5:1 ---------- */
+/* 金/橙色 eyebrow 在纸色背景上只有 ~3:1，压深到棕金 */
+body.page-museum .eyebrow,
+body.page-museum .section-heading .eyebrow {
+  color: #7a5410;
+}
+body .museum-main .module-kicker strong,
+body .museum-main .module-meta strong {
+  color: #9a3b12;
+}
+body .person-list button small {
+  color: #4b473f;
+  opacity: 1;
+}
+body .person-list button.active small {
+  color: #e9e1d2;
+  opacity: 1;
+}
+body.page-museum .cost-hall .eyebrow {
+  color: #e6c88a;
+}
+/* explore 卡片按 force 颜色上色，浅色系在纸背景上不合格 */
+body .ex-card-kicker,
+body .ex-card-cta {
+  color: #8a3a12;
+}
+body .ex-footer p {
+  color: #56524a;
+}
+
+/* ---------- 减弱动效：WCAG 2.2.2 / 2.3.3 的全局开关 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .narrative-banner { animation: none !important; }
+}
+
+/* 手动减弱动效开关（所有页面共用，JS 写 body.reduce-motion） */
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+body.reduce-motion .narrative-banner { animation: none !important; }
+
+.motion-toggle {
+  border: 1px solid rgba(255, 255, 255, .34);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ds-small);
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.motion-toggle[aria-pressed="true"] { background: rgba(255, 255, 255, .2); }

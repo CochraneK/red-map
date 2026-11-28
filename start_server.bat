@@ -11,7 +11,7 @@ set ADMIN_URL=http://localhost:%PORT%/admin/index.html
 
 echo.
 echo ========================================
-echo  Long March Spark Routes - Local Server
+echo  Red Ribbon Project - Local Server
 echo ========================================
 echo.
 echo  Digital museum:

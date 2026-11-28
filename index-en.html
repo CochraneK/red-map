@@ -1,17 +1,35 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Long March Spark Routes</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="icon" href="data:,">
+    <title>Red Ribbon Project · Interactive Map</title>
+    <meta name="description" content="An interactive map of the Long March: multiple Red Army routes, global chronological playback, convergence flags, and source-tiered evidence.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Red Ribbon Project · Interactive Map">
+    <meta property="og:description" content="Multiple Red Army routes drawn independently while playback follows one global chronology.">
+    <meta property="og:image" content="docs/readme-home-en.png">
+    <link rel="alternate" hreflang="zh-CN" href="map.html">
+    <link rel="stylesheet" href="vendor/leaflet.css">
     <link rel="stylesheet" href="css/style.css?v=21">
+    <link rel="stylesheet" href="css/shell.css">
 </head>
-<body class="theme-light" data-lang="en">
+
+<body class="theme-light page-map" data-lang="en">
+    <a class="skip-link" href="#map">Skip to map</a>
+    <nav class="site-nav" aria-label="Site navigation">
+        <a class="sn-brand" href="index-en.html">Red Ribbon</a>
+        <a href="museum.html" hreflang="zh-CN" lang="zh-CN">中文博物馆</a>
+        <a href="index-en.html" aria-current="page">Map</a>
+        <a href="explore.html" hreflang="zh-CN" lang="zh-CN">Explore (中文)</a>
+        <a href="museum-immersive.html" hreflang="zh-CN" lang="zh-CN">Immersive (中文)</a>
+        <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Reduce motion</button>
+    </nav>
     <div id="container">
         <header class="header">
             <div class="header-title-row">
-                <h1 data-i18n="appTitle">红军长征星火路线</h1>
+                <h1 data-i18n="appTitle">红飘带项目</h1>
                 <button id="lang-toggle" class="lang-toggle" type="button">English</button>
             </div>
             <p class="subtitle" data-i18n="subtitle">1934–1936年 · 多路红军星火铺开 · 突破围追堵截 · 最终大会师</p>
@@ -62,7 +80,7 @@
                 <span class="event-title" id="current-event-title">中央红军主力开始战略转移</span>
             </div>
             <div class="timeline-slider-container">
-                <input type="range" id="timeline-slider" min="0" max="100" value="0">
+                <input type="range" id="timeline-slider" min="0" max="100" value="0" aria-label="Event timeline">
             </div>
             <div class="timeline-labels">
                 <span>1934年10月</span>
@@ -73,8 +91,8 @@
                 <button id="play-btn" class="control-btn play-btn" title="播放">▶</button>
                 <button id="next-btn" class="control-btn" title="下一个事件">⏭</button>
                 <div class="speed-control">
-                    <label data-i18n="speed">速度</label>
-                    <select id="speed-select">
+                    <label for="speed-select" data-i18n="speed">速度</label>
+                    <select id="speed-select" aria-label="Playback speed">
                         <option value="0.5">0.5x</option>
                         <option value="0.75">0.75x</option>
                         <option value="1" selected>1x</option>
@@ -93,6 +111,8 @@
             </div>
             <div class="panel-content" id="panel-content"></div>
         </div>
+        <button type="button" id="force-panel-toggle" class="force-panel-toggle" aria-expanded="false" aria-controls="force-panel">Filters</button>
+        <button type="button" id="event-panel-toggle" class="event-panel-toggle" aria-expanded="false" aria-controls="event-panel">Event details</button>
 
         <div id="stats-panel" class="stats-panel">
             <h4 data-i18n="statsTitle">长征统计</h4>
@@ -126,7 +146,6 @@
         </div>
 
         <a href="museum.html" class="admin-link museum-link">Museum</a>
-        <a href="admin/index.html" class="admin-link" target="_blank" data-i18n="editor">本地数据编辑</a>
 
         <div id="loading" class="loading">
             <div class="loading-spinner"></div>
@@ -134,8 +153,9 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.min.js"></script>
+    <script src="vendor/leaflet.js"></script>
+    <script src="vendor/leaflet.polylineDecorator.min.js"></script>
+    <script src="js/shell.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

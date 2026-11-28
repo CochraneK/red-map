@@ -15,8 +15,35 @@ let catalogSourceId = '';
 let catalogPageLimit = CATALOG_PAGE_SIZE;
 let archiveTab = 'all';
 let archiveQuery = '';
+const LANG_EN = new URLSearchParams(window.location.search).get('lang') === 'en';
+
+/* 新长征影像：外链图片加载失败时降级为标注链接，避免出现破图（v37） */
+function initNewLongmarchImageFallback() {
+  document.querySelectorAll('.new-longmarch-gallery img').forEach(img => {
+    const fail = () => {
+      const fig = img.closest('figure');
+      if (!fig || fig.dataset.fallbackDone) return;
+      fig.dataset.fallbackDone = '1';
+      const link = fig.querySelector('figcaption a');
+      img.hidden = true;
+      const note = document.createElement('p');
+      note.className = 'nm-image-fallback';
+      note.textContent = '影像暂不可达（外链），点击查看中国政府网原文';
+      if (link && link.href) {
+        const a = document.createElement('a');
+        a.href = link.href; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = note.textContent;
+        note.replaceChildren(a);
+      }
+      fig.insertBefore(note, fig.querySelector('figcaption'));
+    };
+    if (img.complete && img.naturalWidth === 0) fail();
+    img.addEventListener('error', fail, { once: true });
+  });
+}
 
 document.addEventListener('DOMContentLoaded', initMuseum);
+initNewLongmarchImageFallback();
 
 async function initMuseum() {
   try {
@@ -41,7 +68,7 @@ async function initMuseum() {
     if (forceParam) {
       const subj = getSubject(forceParam);
       catalogModule = 'events';
-      catalogQuery = subj?.shortName || subj?.name || forceParam;
+      catalogQuery = localized(subj, 'shortName', 'name') || forceParam;
     }
     if (sourceParam && museumData.sources.some(s => s.id === sourceParam)) {
       catalogModule = 'events';
@@ -63,6 +90,7 @@ async function initMuseum() {
     renderMemorial();
     bindImageFallbacks();
     bindImageLightbox();
+    bindGlobalActions();
     bindNavHighlight();
     document.getElementById('museum-loading')?.classList.add('hidden');
   } catch (err) {
@@ -114,9 +142,9 @@ function renderRouteExhibit() {
   if (!box || !exhibit) return;
   const visual = getVisual('exhibit', exhibit.id);
   box.innerHTML = `
-    <p class="eyebrow">red-map</p>
-    <h3>${escapeHTML(exhibit.title)}</h3>
-    <p>${escapeHTML(exhibit.summary)}</p>
+    <p class="eyebrow">红飘带项目</p>
+    <h3>${escapeHTML(localized(exhibit, 'titleEn', 'title'))}</h3>
+    <p>${escapeHTML(localized(exhibit, 'summaryEn', 'summary'))}</p>
     ${imageFigure(visual, 'panel-image')}
     <div class="tag-row">${exhibit.relatedEventIds.map(id => `<span>${escapeHTML(getEvent(id)?.location?.name || id)}</span>`).join('')}</div>
     <a class="panel-action" href="${escapeAttr(exhibit.actionHref || 'map.html')}">${escapeHTML(exhibit.actionLabel || '打开地图')}</a>`;
@@ -135,17 +163,42 @@ function renderModuleCatalog() {
     catalogPageLimit = CATALOG_PAGE_SIZE;
     if (catalogModule !== 'events') catalogSourceId = '';
     renderModuleCatalog();
+    updateSourceUrl();
   }));
   search.value = catalogQuery;
   search.oninput = () => {
     catalogQuery = search.value.trim();
     catalogPageLimit = CATALOG_PAGE_SIZE;
     renderCatalogContent();
+    scheduleSourceHistorySync();
   };
   renderEvidenceFilter();
+  renderCertaintyLegend();
   renderTopicFilter();
+  renderCertaintyLegend();
   renderCatalogContent();
   loadVariantGroups();
+}
+
+function renderCertaintyLegend() {
+  const grid = document.getElementById('catalog-grid');
+  if (!grid) return;
+  document.getElementById('certainty-legend')?.remove();
+  if (catalogModule !== 'events') return;
+  const items = [
+    { key: 'high', symbol: '✓', label: '权威史料核实' },
+    { key: 'medium', symbol: '◐', label: '一手见闻或整理' },
+    { key: 'low', symbol: '?', label: '待证线索' },
+  ];
+  const legend = document.createElement('div');
+  legend.className = 'certainty-legend';
+  legend.id = 'certainty-legend';
+  legend.setAttribute('aria-label', '证据等级说明');
+  legend.innerHTML = `<span class="certainty-legend-title">证据等级：</span>${items.map(item => {
+    const meta = EVIDENCE_META[item.key];
+    return `<span class="certainty-legend-item"><span class="evidence-badge ${meta.cls}" aria-hidden="true">${item.symbol}</span><span>${escapeHTML(item.label)}</span></span>`;
+  }).join('')}`;
+  grid.before(legend);
 }
 
 function renderEvidenceFilter() {
@@ -212,9 +265,7 @@ function renderCatalogSourceBanner() {
   banner.classList.remove('hidden');
   banner.innerHTML = `<span>正在按来源反查：<strong>${escapeHTML(title)}</strong>${src?.citedDetail ? ` · ${escapeHTML(src.citedDetail)}` : ''}</span><button type="button" id="clear-source-filter">清除来源筛选</button>`;
   document.getElementById('clear-source-filter')?.addEventListener('click', () => {
-    catalogSourceId = '';
-    catalogPageLimit = CATALOG_PAGE_SIZE;
-    renderCatalogContent();
+    clearSourceFilter();
   });
 }
 
@@ -273,11 +324,11 @@ function getPersonModules() {
     return {
       kind: 'persons',
       id: person.id,
-      title: person.name,
+      title: localized(person, 'nameEn', 'name'),
       subtitle: person.personType || '人物',
-      body: person.summary || '',
+      body: localized(person, 'summaryEn', 'summary') || '',
       accent: subject?.color || '#bd2427',
-      chips: [subject?.shortName, person.hometown, personLifespan(person), `${links.length} 个关联事件`].filter(Boolean),
+      chips: [localized(subject, 'shortNameEn', 'shortName'), person.hometown, personLifespan(person), `${links.length} 个关联事件`].filter(Boolean),
       tags: person.themeTags || [],
       searchText: [person.name, person.nameEn, person.personType, person.hometown, subject?.name, subject?.shortName, person.summary, ...(person.themeTags || [])].join(' '),
       visual: getVisual('person', person.id),
@@ -317,11 +368,11 @@ function getEventModules() {
     return {
       kind: 'events',
       id: event.id,
-      title: event.title,
-      subtitle: event.type || '事件',
-      body: event.description || '',
+      title: localized(event, 'titleEn', 'title'),
+      subtitle: localized(event, 'type', 'type') || '事件',
+      body: localized(event, 'descriptionEn', 'description') || '',
       accent: subject?.color || '#bd2427',
-      chips: [formatDate(event.date), event.location?.name, subject?.shortName, event.certainty].filter(Boolean),
+      chips: [formatDate(event.date), event.location?.name, localized(subject, 'shortNameEn', 'shortName'), event.certainty].filter(Boolean),
       tags: [event.type, ...(event.participants || []).slice(0, 3)].filter(Boolean),
       searchText: [event.title, event.description, event.type, event.location?.name, subject?.name, subject?.shortName, ...(event.participants || [])].join(' '),
       event,
@@ -337,9 +388,9 @@ function getForceModules() {
     return {
       kind: 'forces',
       id: subject.id,
-      title: subject.shortName || subject.name,
+      title: localized(subject, 'shortNameEn', 'shortName') || localized(subject, 'nameEn', 'name'),
       subtitle: subject.isEnemy ? '对手态势' : '部队',
-      body: subject.description || '',
+      body: localized(subject, 'descriptionEn', 'description') || '',
       accent: subject.color || '#bd2427',
       chips: [`${events.length} 个事件`, `${persons.length} 个人物`, dateRange(events)].filter(Boolean),
       tags: subUnits.slice(0, 6),
@@ -409,6 +460,7 @@ function personCatalogCard(item) {
     <p>${escapeHTML(item.body)}</p>
     ${moduleMeta(item.chips.slice(0, 3))}
     ${moduleTags(item.tags)}
+    ${citationButton(item.person?.sourceIds, item.person?.certainty)}
   </article>`;
 }
 
@@ -422,6 +474,57 @@ function placeCatalogCard(item) {
     ${moduleTags(item.tags)}
     ${firstEvent ? `<a class="module-action" href="map.html#event=${encodeURIComponent(firstEvent.id)}">地图定位</a>` : ''}
   </article>`;
+}
+
+// 复制引用：只使用 JSON 中已有字段，按 GB/T 7714 风格拼接，不臆造缺失项。
+function citationButton(sourceIds, certainty, label) {
+  const ids = Array.isArray(sourceIds) ? sourceIds.filter(id => getSource(id)) : [];
+  if (!ids.length) return '';
+  return `<button type="button" class="cite-btn" data-cite-sources="${escapeAttr(ids.join(','))}" data-cite-certainty="${escapeAttr(certainty || '')}" data-cite-label="${escapeAttr(label || '')}">复制引用</button><span class="cite-status" role="status" aria-live="polite"></span>`;
+}
+
+function buildCitationText(sourceIds, certainty, label) {
+  const lines = (sourceIds || []).map(id => {
+    const src = getSource(id);
+    if (!src) return '';
+    const parts = [];
+    if (src.author) parts.push(src.author);
+    if (src.title) parts.push(src.title);
+    if (src.publisher) parts.push(src.publisher);
+    if (src.year) parts.push(String(src.year));
+    if (src.url) parts.push(src.url);
+    return parts.join('. ');
+  }).filter(Boolean);
+  const titleLine = label ? `${label} — ` : '';
+  const certLine = certainty ? ` 来源层级：${String(certainty).toLowerCase()}（${EVIDENCE_META[String(certainty).toLowerCase()]?.label || certainty}）` : '';
+  return titleLine + lines.join('\n') + certLine;
+}
+
+async function copyCitation(button, text) {
+  const status = button.parentElement?.querySelector('.cite-status');
+  let ok = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch { /* fall through to legacy path */ }
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+  }
+  if (status) {
+    status.textContent = ok ? '引用已复制' : '复制失败，请手动选取';
+    window.clearTimeout(status._citeTimer);
+    status._citeTimer = window.setTimeout(() => { status.textContent = ''; }, 2600);
+  }
 }
 
 function extractEventCitation(event) {
@@ -476,6 +579,7 @@ function eventCatalogCard(item) {
     ${eventProvenanceHtml(ev)}
     ${moduleTags(item.tags)}
     <a class="module-action" href="map.html#event=${encodeURIComponent(item.id)}">地图查看</a>
+    ${citationButton(ev.sourceIds, ev.certainty, item.title)}
   </article>`;
 }
 
@@ -493,18 +597,18 @@ function forceCatalogCard(item) {
 // 证据分层徽章：把英文 certainty 翻译成观众能懂的中文语义。
 // 只做呈现，不改变任何数据或史料优先级判断。
 const EVIDENCE_META = {
-  high:       { label: '权威史实', cls: 'ev-high',       title: '有权威来源支撑的史实' },
-  medium:     { label: '一手见闻', cls: 'ev-medium',     title: '亲历者/一手记述，细节存异' },
-  low:        { label: '线索待证', cls: 'ev-low',        title: '游戏文本等候选线索，尚无独立权威来源' },
-  month:      { label: '仅知月份', cls: 'ev-approx',     title: '日期只能确定到月份' },
-  range:      { label: '时间区间', cls: 'ev-approx',     title: '事件发生在一个时间段内' },
-  approximate:{ label: '约略时间', cls: 'ev-approx',     title: '时间为约略值' },
-  '口径有差异': { label: '口径有差异', cls: 'ev-approx', title: '不同来源记载口径不同' },
+  high:       { label: '权威史实', cls: 'ev-high',       symbol: '✓', title: '有权威来源支撑的史实' },
+  medium:     { label: '一手见闻', cls: 'ev-medium',     symbol: '◐', title: '亲历者/一手记述，细节存异' },
+  low:        { label: '线索待证', cls: 'ev-low',        symbol: '?', title: '游戏文本等候选线索，尚无独立权威来源' },
+  month:      { label: '仅知月份', cls: 'ev-approx',     symbol: '◷', title: '日期只能确定到月份' },
+  range:      { label: '时间区间', cls: 'ev-approx',     symbol: '↔', title: '事件发生在一个时间段内' },
+  approximate:{ label: '约略时间', cls: 'ev-approx',     symbol: '≈', title: '时间为约略值' },
+  '口径有差异': { label: '口径有差异', cls: 'ev-approx', symbol: '≠', title: '不同来源记载口径不同' },
 };
 function evidenceBadge(certainty) {
   const key = String(certainty || '').toLowerCase();
-  const meta = EVIDENCE_META[key] || { label: certainty || '未标注', cls: 'ev-unknown', title: '版权/证据状态未标注' };
-  return `<span class="evidence-badge ${meta.cls}" title="${escapeAttr(meta.title)}">${escapeHTML(meta.label)}</span>`;
+  const meta = EVIDENCE_META[key] || { label: certainty || '未标注', cls: 'ev-unknown', symbol: '·', title: '版权/证据状态未标注' };
+  return `<span class="evidence-badge ${meta.cls}" title="${escapeAttr(meta.title)}"><span class="evidence-badge-symbol" aria-hidden="true">${meta.symbol}</span> ${escapeHTML(meta.label)}</span>`;
 }
 
 // 口径差异：同一史实在不同来源里记载不同（人数/里程/战果等）。
@@ -531,6 +635,7 @@ function variantBadge(eventId) {
   const n = g.variants.length;
   const certs = (g.certaintyKinds || []).join(' / ');
   return `<button type="button" class="variant-badge" data-variant-group="${escapeAttr(g.key)}"
+    aria-expanded="false" aria-controls="variant-panel-${escapeAttr(g.key)}"
     title="同一史实存在 ${n} 种来源记载：${escapeAttr(certs)}">${n} 种记载</button>`;
 }
 
@@ -551,14 +656,19 @@ function variantPanelHtml(groupKey) {
       ${srcs ? `<div class="variant-sources">${srcs}</div>` : ''}
     </li>`;
   }).join('');
-  return `<div class="variant-panel" id="variant-panel" data-variant-panel="${escapeAttr(g.key)}">
+  return `<div class="variant-panel" id="variant-panel-${escapeAttr(g.key)}" data-variant-panel="${escapeAttr(g.key)}" data-variant-owner="${escapeAttr(g.key)}">
     <div class="variant-panel-head">
       <strong>同一史实的 ${g.variants.length} 种来源记载</strong>
-      <button type="button" class="variant-close" data-variant-close>收起</button>
+      <button type="button" class="variant-close" data-variant-close>返回事件</button>
     </div>
     <p class="variant-note">各来源记载在人数、里程或战果等细节上存在差异。本馆不做强行合并，以保留原始来源的独立说法。</p>
     <ul class="variant-list">${rows}</ul>
   </div>`;
+}
+
+function closeVariantPanels() {
+  document.querySelectorAll('[data-variant-panel]').forEach(panel => panel.remove());
+  document.querySelectorAll('.variant-badge[aria-expanded="true"]').forEach(badge => badge.setAttribute('aria-expanded', 'false'));
 }
 
 function bindVariantBadges(root) {
@@ -568,13 +678,18 @@ function bindVariantBadges(root) {
       ev.stopPropagation();
       const key = btn.getAttribute('data-variant-group');
       const existing = document.querySelector(`[data-variant-panel="${CSS.escape(key)}"]`);
-      if (existing) { existing.remove(); return; }
-      document.querySelectorAll('[data-variant-panel]').forEach(p => p.remove());
+      if (existing) { closeVariantPanels(); btn.focus(); return; }
+      closeVariantPanels();
       const holder = btn.closest('.catalog-card') || btn.parentElement;
       if (holder) holder.insertAdjacentHTML('beforeend', variantPanelHtml(key));
-      document.querySelectorAll('[data-variant-close]').forEach(c => {
-        c.addEventListener('click', () => document.querySelectorAll('[data-variant-panel]').forEach(p => p.remove()));
+      btn.setAttribute('aria-expanded', 'true');
+      const closeBtn = holder?.querySelector('[data-variant-close]');
+      closeBtn?.addEventListener('click', () => {
+        const owner = btn;
+        closeVariantPanels();
+        owner.focus();
       });
+      closeBtn?.focus();
     });
   });
 }
@@ -612,12 +727,6 @@ function bindCatalogCards() {
       document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-  document.querySelectorAll('[data-filter-source]').forEach(button => {
-    button.addEventListener('click', event => {
-      event.stopPropagation();
-      jumpToSourceEvents(button.dataset.filterSource);
-    });
-  });
 }
 
 function jumpToSourceEvents(sourceId) {
@@ -629,7 +738,46 @@ function jumpToSourceEvents(sourceId) {
   catalogQuery = '';
   catalogPageLimit = CATALOG_PAGE_SIZE;
   renderModuleCatalog();
+  updateSourceUrl();
   document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearSourceFilter() {
+  if (!catalogSourceId) return;
+  catalogSourceId = '';
+  catalogPageLimit = CATALOG_PAGE_SIZE;
+  renderCatalogContent();
+  updateSourceUrl();
+}
+
+// ?source= 深链：筛选写入历史；搜索输入用防抖，避免逐字 pushState。
+let sourceHistoryTimer = null;
+function scheduleSourceHistorySync() {
+  window.clearTimeout(sourceHistoryTimer);
+  sourceHistoryTimer = window.setTimeout(updateSourceUrl, 350);
+}
+
+function updateSourceUrl() {
+  const url = new URL(window.location.href);
+  if (catalogModule === 'events' && catalogSourceId) url.searchParams.set('source', catalogSourceId);
+  else url.searchParams.delete('source');
+  if (url.href !== window.location.href) window.history.pushState({ source: catalogSourceId }, '', url.href);
+}
+
+function handlePopState() {
+  const qs = new URLSearchParams(window.location.search);
+  const sourceParam = qs.get('source');
+  const next = sourceParam && museumData?.sources?.some(s => s.id === sourceParam) ? sourceParam : '';
+  if (next === catalogSourceId) return;
+  catalogSourceId = next;
+  if (next) {
+    catalogModule = 'events';
+    catalogEvidence = 'all';
+    catalogTopic = 'all';
+    catalogQuery = '';
+  }
+  catalogPageLimit = CATALOG_PAGE_SIZE;
+  renderModuleCatalog();
 }
 
 function renderMartyrWall() {
@@ -652,7 +800,7 @@ function portraitCard(person) {
   return `<article class="portrait-card" data-person-jump="${escapeAttr(person.id)}">
     ${visual ? imageFigure(visual, 'portrait-image') : `<div class="portrait-face">${escapeHTML(person.name.slice(0, 1))}</div>`}
     <h3>${escapeHTML(person.name)}</h3>
-    <p>${escapeHTML(person.summary)}</p>
+    <p>${escapeHTML(localized(person, 'summaryEn', 'summary'))}</p>
     <div class="tag-row">${(person.themeTags || []).slice(0, 4).map(tag => `<span>${escapeHTML(tag)}</span>`).join('')}</div>
   </article>`;
 }
@@ -717,8 +865,8 @@ function renderPersonDetail() {
       ${visual ? imageFigure(visual, 'person-visual') : `<div class="person-seal">${escapeHTML(person.name.slice(0, 1))}</div>`}
       <div>
         <p class="eyebrow">${escapeHTML(person.personType || '人物')} · ${escapeHTML(subject?.shortName || '')}</p>
-        <h3>${escapeHTML(person.name)}</h3>
-        <p>${escapeHTML(person.summary)}</p>
+        <h3>${escapeHTML(localized(person, 'nameEn', 'name') || person.name)}</h3>
+        <p>${escapeHTML(localized(person, 'summaryEn', 'summary'))}</p>
       </div>
     </div>
     <div class="person-meta-grid">${meta.map(([label, value]) => `<div><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`).join('')}</div>
@@ -731,8 +879,8 @@ function timelineItem(event, rel) {
   return `<div class="timeline-item">
     <div class="timeline-date">${escapeHTML(formatDate(event.date))}</div>
     <div>
-      <h4>${escapeHTML(event.title)} ${evidenceBadge(event.certainty)}</h4>
-      <p>${escapeHTML(rel.note || event.description || '')}</p>
+      <h4>${escapeHTML(localized(event, 'titleEn', 'title'))} ${evidenceBadge(event.certainty)}</h4>
+      <p>${escapeHTML(rel.note || localized(event, 'descriptionEn', 'description') || '')}</p>
       <a href="map.html#event=${encodeURIComponent(event.id)}">在路线地图中查看</a>
     </div>
   </div>`;
@@ -759,8 +907,8 @@ function renderCostLedger() {
   ledger.innerHTML = costEvents.slice(0, 12).map(event => `<article class="ledger-row">
     <div class="ledger-date">${escapeHTML(formatDate(event.date))}</div>
     <div>
-      <h3>${escapeHTML(event.title)}</h3>
-      <p>${escapeHTML(event.description)}</p>
+      <h3>${escapeHTML(localized(event, 'titleEn', 'title'))}</h3>
+      <p>${escapeHTML(localized(event, 'descriptionEn', 'description'))}</p>
       <div class="tile-meta"><span>${escapeHTML(event.type)}</span><span>${escapeHTML(getSubject(event.forceId)?.shortName || '')}</span>${event.metrics?.redLosses ? `<span>损失 ${escapeHTML(formatNumber(event.metrics.redLosses))}</span>` : ''}</div>
     </div>
   </article>`).join('');
@@ -794,8 +942,8 @@ function renderArchive() {
   const box = document.getElementById('archive-grid');
   if (!box) return;
   box.innerHTML = museumData.museum.artifacts.map(artifact => `<article class="archive-tile">
-    <h3>${escapeHTML(artifact.title)}</h3>
-    <p>${escapeHTML(artifact.summary)}</p>
+    <h3>${escapeHTML(localized(artifact, 'titleEn', 'title'))}</h3>
+    <p>${escapeHTML(localized(artifact, 'summaryEn', 'summary'))}</p>
     <div class="tile-meta"><span>${escapeHTML(artifact.artifactType || 'archive')}</span>${evidenceBadge(artifact.certainty || 'medium')}</div>
   </article>`).join('');
 }
@@ -926,13 +1074,13 @@ function renderMemorial() {
   const exhibit = getExhibit('ex_memorial_path');
   if (!box || !exhibit) return;
   const visual = getVisual('exhibit', exhibit.id);
-  box.innerHTML = `<h3>${escapeHTML(exhibit.title)}</h3><p>${escapeHTML(exhibit.summary)}</p>${imageFigure(visual, 'panel-image')}<div class="tag-row"><span>路线</span><span>英烈</span><span>人物</span><span>地点</span><span>档案</span></div><a class="panel-action" href="#top">${escapeHTML(exhibit.actionLabel || '返回')}</a>`;
+  box.innerHTML = `<h3>${escapeHTML(localized(exhibit, 'titleEn', 'title'))}</h3><p>${escapeHTML(localized(exhibit, 'summaryEn', 'summary'))}</p>${imageFigure(visual, 'panel-image')}<div class="tag-row"><span>路线</span><span>英烈</span><span>人物</span><span>地点</span><span>档案</span></div><a class="panel-action" href="#top">${escapeHTML(exhibit.actionLabel || '返回')}</a>`;
 }
 
 function eventTile(event) {
   if (!event) return '';
   const visual = getVisual('event', event.id);
-  return `<article class="event-tile">${imageFigure(visual, 'tile-image')}<h3>${escapeHTML(event.title)}</h3><p>${escapeHTML(event.description)}</p><div class="tile-meta"><span>${escapeHTML(event.date)}</span><span>${escapeHTML(event.type)}</span><span>${escapeHTML(getSubject(event.forceId)?.shortName || '')}</span>${evidenceBadge(event.certainty)}</div></article>`;
+  return `<article class="event-tile">${imageFigure(visual, 'tile-image')}<h3>${escapeHTML(localized(event, 'titleEn', 'title'))}</h3><p>${escapeHTML(localized(event, 'descriptionEn', 'description'))}</p><div class="tile-meta"><span>${escapeHTML(event.date)}</span><span>${escapeHTML(event.type)}</span><span>${escapeHTML(getSubject(event.forceId)?.shortName || '')}</span>${evidenceBadge(event.certainty)}</div></article>`;
 }
 
 function placeTile(event, place) {
@@ -959,9 +1107,11 @@ function imageFigure(visual, className = 'museum-image') {
     visual.credit ? `<span>${escapeHTML(visual.credit)}</span>` : '',
     visual.license ? `<span>${escapeHTML(visual.license)}</span>` : ''
   ].filter(Boolean).join('');
+  const rights = [visual.license, visual.credit].filter(Boolean).join(' · ');
+  const rightsChip = rights ? `<span class="rights-chip">${escapeHTML(rights)}</span>` : '';
   return `<figure class="museum-image ${escapeAttr(className)}" data-fallback="${escapeAttr(title)}">
-    <img src="${escapeAttr(visual.imageUrl)}" alt="${escapeAttr(visual.alt || title)}" loading="${loadingMode}" decoding="async" fetchpriority="${fetchPriority}" referrerpolicy="no-referrer">
-    <figcaption>${caption}</figcaption>
+    <img src="${escapeAttr(visual.imageUrl)}" alt="${escapeAttr(visual.alt || title)}" loading="${loadingMode}" decoding="async" fetchpriority="${fetchPriority}" referrerpolicy="no-referrer" data-lightbox-src="${escapeAttr(visual.imageUrl)}" data-lightbox-caption="${escapeAttr([title, rights].filter(Boolean).join(' · '))}" tabindex="0" role="button" aria-label="放大查看：${escapeAttr(title)}">
+    <figcaption>${caption}${rightsChip}</figcaption>
   </figure>`;
 }
 
@@ -971,6 +1121,8 @@ function bindImageFallbacks() {
   });
 }
 
+let lightboxLastFocused = null;
+
 function bindImageLightbox() {
   const box = document.getElementById('image-lightbox');
   const image = document.getElementById('lightbox-image');
@@ -979,34 +1131,87 @@ function bindImageLightbox() {
   if (!box || !image || !caption || !closeButton) return;
 
   const close = () => {
+    if (!box.classList.contains('active')) return;
     box.classList.remove('active');
     box.setAttribute('aria-hidden', 'true');
     image.removeAttribute('src');
     image.removeAttribute('alt');
     caption.textContent = '';
+    if (lightboxLastFocused?.isConnected) lightboxLastFocused.focus();
+    lightboxLastFocused = null;
+  };
+  const open = trigger => {
+    const src = trigger.getAttribute('data-lightbox-src') || trigger.getAttribute('src');
+    if (!src || trigger.closest('.image-failed')) return;
+    lightboxLastFocused = trigger;
+    image.src = src;
+    image.alt = trigger.getAttribute('alt') || '';
+    caption.textContent = trigger.getAttribute('data-lightbox-caption') || trigger.getAttribute('alt') || '';
+    box.classList.add('active');
+    box.setAttribute('aria-hidden', 'false');
+    closeButton.focus();
   };
 
-  closeButton.onclick = close;
-  box.onclick = event => {
+  // 事件委托：目录/人物/英烈墙重绘 innerHTML 后仍可触发。
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-lightbox-src]');
+    if (trigger) { event.preventDefault(); event.stopPropagation(); open(trigger); return; }
     if (event.target === box) close();
-  };
-
+  });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && box.classList.contains('active')) close();
+    const trigger = event.target.closest?.('[data-lightbox-src]');
+    if (trigger && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      open(trigger);
+      return;
+    }
+    if (!box.classList.contains('active')) return;
+    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+    if (event.key === 'Tab') {
+      const focusables = [...box.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])')].filter(el => !el.hasAttribute('disabled'));
+      if (!focusables.length) { event.preventDefault(); closeButton.focus(); return; }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      else if (!box.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+    }
   });
+  closeButton.addEventListener('click', close);
+}
 
-  document.querySelectorAll('.museum-image img').forEach(img => {
-    img.addEventListener('click', event => {
-      const target = event.currentTarget;
-      const figure = target.closest('.museum-image');
-      if (!figure || figure.classList.contains('image-failed')) return;
-      image.src = target.getAttribute('src') || '';
-      image.alt = target.getAttribute('alt') || '';
-      caption.textContent = target.getAttribute('alt') || '';
-      box.classList.add('active');
-      box.setAttribute('aria-hidden', 'false');
-    });
+function bindGlobalActions() {
+  document.addEventListener('click', event => {
+    const citeBtn = event.target.closest('[data-cite-sources]');
+    if (citeBtn) {
+      event.stopPropagation();
+      const ids = (citeBtn.dataset.citeSources || '').split(',').filter(Boolean);
+      const text = buildCitationText(ids, citeBtn.dataset.citeCertainty, citeBtn.dataset.citeLabel);
+      copyCitation(citeBtn, text);
+      return;
+    }
+    const filterBtn = event.target.closest('[data-filter-source]');
+    if (filterBtn) {
+      event.stopPropagation();
+      jumpToSourceEvents(filterBtn.dataset.filterSource);
+      return;
+    }
+    const variantClose = event.target.closest('[data-variant-close]');
+    if (variantClose) {
+      const ownerKey = variantClose.closest('[data-variant-panel]')?.dataset.variantOwner;
+      const owner = ownerKey ? document.querySelector(`.variant-badge[data-variant-group="${CSS.escape(ownerKey)}"]`) : null;
+      closeVariantPanels();
+      owner?.focus();
+    }
   });
+  window.addEventListener('popstate', handlePopState);
+}
+
+// ?lang=en: 只读取 JSON 里已有的英文字段，不自行翻译。
+function localized(obj, enKey, zhKey) {
+  if (!obj) return '';
+  if (LANG_EN && obj[enKey]) return obj[enKey];
+  return obj[zhKey] || '';
 }
 
 function bindNavHighlight() {

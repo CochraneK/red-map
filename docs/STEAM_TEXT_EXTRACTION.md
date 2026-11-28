@@ -1,6 +1,6 @@
 # Steam 游戏文本抽取流程
 
-本流程用于从本机 Steam 游戏《长征1934-1936》中抽取文本线索，辅助丰富 `red-map` 长征时间线。原始游戏文本属于第三方内容，应保留在 `research_private/`，不要直接发布到公开站点；进入 `data_edit/events.csv` 前，应先用党史资料、地方志、纪念馆页面或权威文献复核，并改写为策展条目。
+本流程用于从本机 Steam 游戏《长征1934-1936》中抽取文本线索，辅助丰富 `红飘带项目` 长征时间线。原始游戏文本属于第三方内容，应保留在 `research_private/`，不要直接发布到公开站点；进入 `data_edit/events.csv` 前，应先用党史资料、地方志、纪念馆页面或权威文献复核，并改写为策展条目。
 
 ## 已确认的游戏结构
 
@@ -75,7 +75,7 @@ python tools\extract_unreal_text_assets.py `
 - `unreal_asset_manifest.csv`：每个资产抽取数量。
 - `unreal_timeline_candidates.csv`：按“日期行 + 后续叙述”生成的时间线候选。
 
-## 已融入 red-map 的批次
+## 已融入红飘带项目的批次
 
 当前仓库已通过 `tools/import_steam_timeline.py` 筛选 `unreal_timeline_candidates.csv`，并把 `246` 条候选改写为短策展事件，写入 `data_edit/events.csv`：
 
@@ -94,7 +94,7 @@ python tools\build_json_from_tables.py
 python tools\check_project.py
 ```
 
-## 进入 red-map 前的处理规则
+## 进入红飘带项目前的处理规则
 
 1. 先打开 `unreal_timeline_candidates.csv`，筛选具体时间、地点、人物、部队、行动结果明确的条目。
 2. 用权威资料复核日期与事实。游戏文本只作为线索，不作为唯一来源。

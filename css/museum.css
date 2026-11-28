@@ -573,3 +573,98 @@ a { color: inherit; }
   font-size: 16px;
   color: #362f26;
 }
+
+/* ===== UI 修复追加层：证据图例 / 引用按钮 / 权利标签 / 灯箱焦点 ===== */
+/* 元信息与文字 chip 统一 ≥12px（不新增 !important） */
+.module-meta span,
+.tag-row span,
+.tile-meta span,
+.evidence-badge,
+.variant-badge,
+.card-source-pill,
+.layer-badge,
+.person-list button small,
+.person-meta-grid span,
+.card-cite-hint,
+.ref-card-head,
+.ref-card-cited,
+.ref-btn { font-size: 12px; }
+.museum-image figcaption { font-size: 12px; }
+
+.certainty-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffdf7;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.certainty-legend-title { font-weight: 800; color: var(--ink); }
+.certainty-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.certainty-legend-item .evidence-badge { font-size: 12px; }
+.evidence-badge-symbol { font-weight: 900; letter-spacing: 0; }
+
+.cite-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  border: 1px solid rgba(90, 65, 35, .28);
+  background: #fff;
+  color: var(--red-deep);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cite-btn:hover { background: #f8f5ef; border-color: var(--red-deep); }
+.cite-status { font-size: 12px; color: var(--green); min-height: 1.2em; }
+.cite-status:empty { display: none; }
+
+.rights-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d8dccb;
+  border-radius: 999px;
+  background: #eef0e8;
+  color: #4f554d;
+  padding: 2px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+/* 追加：灯箱需盖过共享导航（site-nav z-index 5000），否则关闭按钮被遮挡 */
+.image-lightbox.image-lightbox { z-index: 6000; }
+.image-lightbox:focus-visible,
+.image-lightbox *:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 3px;
+}
+.image-lightbox[aria-hidden="true"] { pointer-events: none; }
+.lightbox-close:focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+
+.variant-panel .variant-close { font-size: 12px; }
+.variant-panel:focus-within { border-color: #c7a4d1; }
+
+/* 新长征板块：逐字引文足迹 + 权威影像（v37，2026-05-28 会议 7.4） */
+.new-longmarch-subhead { margin: 24px 0 12px; font-size: 15px; color: #f7e6d4; font-weight: 800; }
+.new-longmarch-trail { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.nm-stop { border: 1px solid rgba(255,240,220,.24); border-radius: 12px; padding: 14px; background: rgba(255,255,255,.05); }
+.nm-date { font-size: 12px; font-weight: 900; letter-spacing: .06em; color: #e6c88a; }
+.nm-stop h4 { margin: 6px 0 8px; font-size: 14px; color: #fff8ee; line-height: 1.4; }
+.nm-stop p { margin: 0 0 8px; font-size: 13px; line-height: 1.7; color: #efe3d3; }
+.nm-stop a { font-size: 12px; font-weight: 800; color: #f0bf60; text-decoration: none; }
+.new-longmarch-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.new-longmarch-gallery figure { margin: 0; border: 1px solid rgba(255,240,220,.24); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.05); }
+.new-longmarch-gallery img { display: block; width: 100%; height: 160px; object-fit: cover; }
+.new-longmarch-gallery figcaption { padding: 9px 11px; font-size: 12px; line-height: 1.55; color: #e8dac6; }
+.new-longmarch-gallery figcaption a { color: #f0bf60; text-decoration: none; font-weight: 800; }
+
+.nm-image-fallback { margin: 0; padding: 14px 11px; font-size: 13px; color: #e8dac6; }
+.nm-image-fallback a { color: #f0bf60; font-weight: 800; text-decoration: none; }
