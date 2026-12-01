@@ -107,7 +107,15 @@ const TITLE_EN_FALLBACK = {
   '红一、红四方面军前锋在达维会师': 'The First and Fourth Front Army vanguards meet at Dawei',
   '中央红军到达吴起镇': 'The Central Red Army reaches Wuqi',
   '红四方面军与红一方面军会宁会师': 'The Fourth and First Front Armies meet at Huining',
-  '红二方面军到达将台堡，三大主力会师完成': 'The Second Front Army reaches Jiangtaibao, completing the convergence'
+  '红二方面军到达将台堡，三大主力会师完成': 'The Second Front Army reaches Jiangtaibao, completing the convergence',
+  '三大主力红军会师庆祝大会（会宁）': 'Celebration of the Three Main Forces’ Convergence (Huining)',
+  '海南岛解放二十三年红旗不倒': 'Hainan Island liberated: the red flag flies for 23 years'
+};
+
+// Meeting labels use the event location name; a few nodes lack a nameEn column in the table,
+// so keep a tiny code-level fallback (same pattern as TITLE_EN_FALLBACK) instead of editing canonical data.
+const LOCATION_EN_FALLBACK = {
+  '甘肃会宁静宁会宁广场': 'Huining, Gansu'
 };
 
 function t(key) { return (UI[currentLang] && UI[currentLang][key]) || UI.zh[key] || key; }
@@ -286,7 +294,8 @@ function normalizeType(type) {
 
 function initMap() {
   map = L.map('map', { center:[32.6,106.5], zoom:5, minZoom:4, maxZoom:10, zoomControl:false, attributionControl:true, scrollWheelZoom:true });
-  L.tileLayer(TILE_URL, { attribution:'&copy; 高德地图 / AutoNavi（中文底图）', subdomains:['1','2','3','4'], maxZoom:18 }).addTo(map);
+  const attribution = currentLang === 'en' ? '&copy; AutoNavi / Amap (Chinese basemap)' : '&copy; 高德地图 / AutoNavi（中文底图）';
+  L.tileLayer(TILE_URL, { attribution, subdomains:['1','2','3','4'], maxZoom:18 }).addTo(map);
   // 边界必须覆盖东北抗联（最北 45.8°N/130°E）与琼崖（最南 18.5°N）；原来 43/125 把抗联锁在界外
   map.setMaxBounds(L.latLngBounds([15, 70], [58, 135]));
   L.control.zoom({ position:'bottomright' }).addTo(map);
@@ -395,7 +404,8 @@ function initTimeline() {
 function updateTimelineLabels() {
   const labels = document.querySelector('.timeline-labels');
   if (!labels || !sortedEvents.length) return;
-  labels.innerHTML = `<span>${formatDateZh(sortedEvents[0].date)}</span><span>${formatDateZh(sortedEvents[sortedEvents.length - 1].date)}</span>`;
+  const fmt = currentLang === 'en' ? formatDateEn : formatDateZh;
+  labels.innerHTML = `<span>${fmt(sortedEvents[0].date)}</span><span>${fmt(sortedEvents[sortedEvents.length - 1].date)}</span>`;
 }
 function bindPanelClose() {
   const panel = document.getElementById('event-panel');
@@ -615,8 +625,8 @@ function renderPlaceResults(query) {
   box.innerHTML = matches.slice(0, 12).map(place => {
     const evs = eventsAtPlace(place);
     const alias = [];
-    if (place.modernName && place.modernName !== place.name) alias.push(`${t('placeModern')}：${place.modernName}`);
-    if (place.historicalNames) alias.push(`${t('placeHistorical')}：${place.historicalNames}`);
+    if (place.modernName && place.modernName !== place.name) alias.push(`${t('placeModern')}${currentLang === 'en' ? ': ' : '：'}${place.modernName}`);
+    if (place.historicalNames) alias.push(`${t('placeHistorical')}${currentLang === 'en' ? ': ' : '：'}${place.historicalNames}`);
     return `<button type="button" class="place-result${place.disambiguationNote ? ' has-note' : ''}" data-place="${escapeAttr(place.name)}">
       <span class="place-result-name">${escapeHTML(place.name)}</span>
       <span class="place-result-meta">${escapeHTML(place.province || '')} · ${evs.length} ${escapeHTML(t('placeEvents'))}</span>
@@ -671,7 +681,18 @@ function focusPlace(placeName) {
     map.setView(place.coordinates, Math.max(map.getZoom(), 6), { animate: true });
   }
 }
-function applyLanguage() { document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n)); document.title = t('appTitle'); const btn = document.getElementById('lang-toggle'); if (btn) btn.textContent = t('langBtn'); updateTimelineLabels(); updateFilterSummary(); }
+function applyLanguage() {
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+  document.title = t('appTitle');
+  const btn = document.getElementById('lang-toggle'); if (btn) btn.textContent = t('langBtn');
+  // index-en.html carries Chinese fallback tooltips; translate them here without touching HTML structure.
+  const tooltips = currentLang === 'en'
+    ? { 'prev-btn': 'Previous event', 'play-btn': 'Play', 'next-btn': 'Next event', 'panel-close': 'Close' }
+    : { 'prev-btn': '上一个事件', 'play-btn': '播放', 'next-btn': '下一个事件', 'panel-close': '关闭' };
+  Object.entries(tooltips).forEach(([id, label]) => { const el = document.getElementById(id); if (el) el.title = label; });
+  updateTimelineLabels(); updateFilterSummary();
+}
 function bindPlaybackA11y() {
   const play = document.getElementById('play-btn');
   const slider = document.getElementById('timeline-slider');
@@ -947,7 +968,7 @@ function shouldShowLocationLabel(event, latestByForce) {
 function getLocationLabelText(event) {
   const name = getLocationName(event).replace(/一带|地区|区域|流域/g, '').trim();
   if (!name) return '';
-  if (event.type === '会师') return `${name}会师`;
+  if (event.type === '会师') return currentLang === 'en' ? `${name} Convergence` : `${name}会师`;
   return name.length > 12 ? name.slice(0, 12) : name;
 }
 function markerStatus(event, latestByForce) {
@@ -1025,10 +1046,13 @@ function updateTimelineDisplay() {
   if (!event) return;
   const slider = document.getElementById('timeline-slider');
   slider.value = currentSortedIndex;
-  slider.setAttribute('aria-valuetext', `${getDisplayDate(event)}，${getEventTitle(event)}`);
+  slider.setAttribute('aria-valuetext', `${getDisplayDate(event)}${currentLang === 'en' ? ', ' : '，'}${getEventTitle(event)}`);
   document.getElementById('current-date').textContent = getDisplayDate(event);
   document.getElementById('current-event-title').textContent = getEventTitle(event);
-  document.getElementById('timeline-progress')?.replaceChildren(document.createTextNode(`第 ${currentSortedIndex + 1} / ${sortedEvents.length} 条：${getDisplayDate(event)} ${getEventTitle(event)}`));
+  const progressText = currentLang === 'en'
+    ? `${currentSortedIndex + 1} / ${sortedEvents.length}: ${getDisplayDate(event)} ${getEventTitle(event)}`
+    : `第 ${currentSortedIndex + 1} / ${sortedEvents.length} 条：${getDisplayDate(event)} ${getEventTitle(event)}`;
+  document.getElementById('timeline-progress')?.replaceChildren(document.createTextNode(progressText));
   const count = document.getElementById('timeline-step-count');
   if (count) count.textContent = `${currentSortedIndex + 1} / ${sortedEvents.length}`;
 }
@@ -1073,7 +1097,11 @@ function renderEventSourcesHTML(event) {
   const pills = sids.map(id => {
     const src = sourceById.get(id);
     if (!src) return `<span class="source-pill">${escapeHTML(id)}</span>`;
-    const kind = src.mediaType === '专著' ? '书' : src.sourceType === 'game_text' ? '线索' : '网';
+    const kind = src.mediaType === '专著'
+      ? (currentLang === 'en' ? 'Book' : '书')
+      : src.sourceType === 'game_text'
+        ? (currentLang === 'en' ? 'Clue' : '线索')
+        : (currentLang === 'en' ? 'Web' : '网');
     const year = src.year ? ` (${src.year})` : '';
     const label = `${src.title}${year}`;
     const href = src.url && /^https?:\/\//.test(src.url) ? src.url : `museum.html?source=${encodeURIComponent(id)}#catalog`;
@@ -1098,8 +1126,11 @@ function renderMapVariantHTML(event) {
     <strong>${escapeHTML(v.title || '')}</strong>
     <div>${escapeHTML((v.summary || '').slice(0, 120))}${(v.summary || '').length > 120 ? '…' : ''}</div>
   </li>`).join('');
+  const variantLabel = currentLang === 'en'
+    ? `⚖ ${g.variants.length} source accounts of the same event (click to compare)`
+    : `⚖ 同一史实有 ${g.variants.length} 种来源记载（点击展开对比）`;
   return `<div class="map-variant-box">
-    <button type="button" class="map-variant-toggle" id="map-variant-toggle">⚖ 同一史实有 ${g.variants.length} 种来源记载（点击展开对比）</button>
+    <button type="button" class="map-variant-toggle" id="map-variant-toggle">${variantLabel}</button>
     <ul class="map-variant-list hidden" id="map-variant-list">${items}</ul>
   </div>`;
 }
@@ -1134,7 +1165,7 @@ function updateEventPanel(event) {
       ${event.result ? `<div class="event-meta-item"><span class="event-meta-label">${t('result')}</span><span class="event-meta-value">${escapeHTML(event.result)}</span></div>` : ''}
       ${event.casualties ? `<div class="event-meta-item"><span class="event-meta-label">${t('casualties')}</span><span class="event-meta-value">${escapeHTML(event.casualties)}</span></div>` : ''}
     </div>` : ''}
-    ${Array.isArray(event.participants) && event.participants.length ? `<div class="event-participants"><h4>${t('participants')}</h4><div class="participant-tags">${event.participants.map(p => `<span class="participant-tag clickable${highlightedPerson === p ? ' active' : ''}" data-person-hl="${escapeAttr(p)}" title="点击在地图上高亮该人物轨迹">${escapeHTML(p)}</span>`).join('')}</div></div>` : ''}
+    ${Array.isArray(event.participants) && event.participants.length ? `<div class="event-participants"><h4>${t('participants')}</h4><div class="participant-tags">${event.participants.map(p => `<span class="participant-tag clickable${highlightedPerson === p ? ' active' : ''}" data-person-hl="${escapeAttr(p)}" title="${currentLang === 'en' ? 'Click to highlight this person on the map' : '点击在地图上高亮该人物轨迹'}">${escapeHTML(p)}</span>`).join('')}</div></div>` : ''}
     ${renderEventSourcesHTML(event)}
     ${renderMapVariantHTML(event)}`;
   content.querySelectorAll('[data-person-hl]').forEach(tag => {
@@ -1154,7 +1185,7 @@ function updateEventPanel(event) {
 }
 function getPopupHTML(event, force) {
   const firstSrc = (event.sourceIds || []).map(id => sourceById.get(id)?.title).filter(Boolean)[0] || '';
-  return `<div class="popup-card"><h4 style="color:${escapeAttr(force.isEnemy ? '#777' : (force.color || '#555'))}">${escapeHTML(getEventTitle(event))}</h4><p>${getEvidenceBadgeHTML(event.certainty)} ${escapeHTML(getDisplayDate(event))}｜${escapeHTML(getSubjectName(force))}｜${escapeHTML(getTypeLabel(event.type))}</p><p>${escapeHTML(getLocationName(event))}</p><p class="popup-desc">${escapeHTML(getEventDescription(event)).slice(0,105)}${getEventDescription(event).length > 105 ? '……' : ''}</p>${firstSrc ? `<p style="font-size:11px;color:#6e6658;margin-top:5px;">出处：${escapeHTML(firstSrc)}</p>` : ''}</div>`;
+  return `<div class="popup-card"><h4 style="color:${escapeAttr(force.isEnemy ? '#777' : (force.color || '#555'))}">${escapeHTML(getEventTitle(event))}</h4><p>${getEvidenceBadgeHTML(event.certainty)} ${escapeHTML(getDisplayDate(event))}｜${escapeHTML(getSubjectName(force))}｜${escapeHTML(getTypeLabel(event.type))}</p><p>${escapeHTML(getLocationName(event))}</p><p class="popup-desc">${escapeHTML(getEventDescription(event)).slice(0,105)}${getEventDescription(event).length > 105 ? '……' : ''}</p>${firstSrc ? `<p style="font-size:11px;color:#6e6658;margin-top:5px;">${currentLang === 'en' ? 'Source: ' : '出处：'}${escapeHTML(firstSrc)}</p>` : ''}</div>`;
 }
 
 function updateStats(activeDisplayedEvents = null, allDisplayedEvents = null) {
@@ -1205,7 +1236,7 @@ function setText(id, value) { const el = document.getElementById(id); if (el) el
 function getEventTitle(event) { return currentLang === 'en' ? (event.titleEn || TITLE_EN_FALLBACK[event.title] || event.title) : event.title; }
 function getEventDescription(event) { return currentLang === 'en' ? (event.descriptionEn || event.description || '') : (event.description || ''); }
 function getSubjectName(force) { if (!force) return ''; return currentLang === 'en' ? (force.shortNameEn || force.nameEn || force.shortName || force.name || force.id) : (force.shortName || force.name || force.id); }
-function getLocationName(event) { return currentLang === 'en' ? (event.location?.nameEn || event.location?.name || '') : (event.location?.name || ''); }
+function getLocationName(event) { if (currentLang !== 'en') return event.location?.name || ''; const cn = event.location?.name || ''; return event.location?.nameEn || LOCATION_EN_FALLBACK[cn] || cn; }
 function getTypeLabel(type) { return currentLang === 'en' ? (TYPE_LABELS_EN[type] || type) : type; }
 function getDisplayDate(event) { return currentLang === 'en' ? formatDateEn(event.date) : formatDateZh(event.date); }
 function getSubject(id) { return marchData.subjects.find(s => s.id === id); }
@@ -1220,7 +1251,7 @@ function formatNumber(n) { return Math.round(Number(n) || 0).toLocaleString(curr
 function escapeHTML(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
 function escapeAttr(value) { return escapeHTML(value).replaceAll('`','&#096;'); }
 function hideLoading() { document.getElementById('loading')?.classList.add('hidden'); }
-function showLoadingError(err) { const loading = document.getElementById('loading'); if (!loading) return; loading.innerHTML = `<div class="loading-error"><h2>数据加载失败</h2><p>${escapeHTML(err.message || err)}</p><p>请使用项目根目录的 <code>start_server.bat</code> 启动。</p></div>`; }
+function showLoadingError(err) { const loading = document.getElementById('loading'); if (!loading) return; const en = currentLang === 'en'; loading.innerHTML = `<div class="loading-error"><h2>${en ? 'Failed to load data' : '数据加载失败'}</h2><p>${escapeHTML(err.message || err)}</p><p>${en ? 'Start the server from the project root with ' : '请使用项目根目录的 '}<code>start_server.bat</code>${en ? '.' : ' 启动。'}</p></div>`; }
 
 /* ===== 烈士纪念设施图层（数据自主 GeoJSON，无外部 API key）===== */
 let memorialLayer = null;
