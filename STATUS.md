@@ -439,3 +439,16 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **硬指标达成**：`low` 210 → **40（7.6%）**，`high+medium` **92.4%**（目标 ≥90% ✅）；零关联人物 **31 → 0** ✅；未清债版权图片 **34 → 0** ✅；地名词典 **365 条** ✅。
 - **下一步（P3）**：接入 OCR 批处理管线补全陕北地方志；敌军节点与烈士陵园坐标精校；把 `gazetteer.csv` 接入前端地名检索与同名异地说提示；剩余 40 条 `low` 定点核实。
 
+
+---
+
+## 2026-11-29 对外门面与英文页收口（goal 接手后）
+
+接手 goal 会话 session-26093a74 后，针对"可直接拿出去用"的最后三处门面瑕疵收口，不动任何史实数据或历史口径：
+
+- **预览图与旧品牌名**：README 四张预览图（docs/readme-home.png / readme-home-en.png / readme-admin.png / readme-mobile.png）原为 2026-11-22 旧版，重拍为当前 UI（首页图新名"红飘带项目"、英文页"Red Ribbon Project"）。REFERENCES.md:3 旧名清除——关键是同时修生成源 tools/build_references_md.py:21 的 HEAD 模板（只改产物会在下次 pipeline 回退）；重跑 pipeline 验证新名不回退。
+- **英文页 i18n**（js/app.js，+61/-19）：修复 11 类可见中文残留——会师标签硬拼中文后缀、时间轴刻度硬走 formatDateZh、Leaflet attribution 中文、读屏 progress 文案、来源胶囊/口径差异按钮/tooltip/popup 出处/加载错误/按钮 title；3 处缺英文字段用 TITLE_EN_FALLBACK+LOCATION_EN_FALLBACK 代码层覆盖，零改 CSV。DOM 可见中文 12/12/11/12 → 4/4/4/4（仅剩刻意中文入口与高德 zh_cn 瓦片地名——后者第三方不可控，换源需用户拍板）。
+- **browser_gate 误报修复**：museum 内嵌 map.html?embed=1 动态瓦片，却只 map/en/immersive 设了容差，museum 走默认 0.5% 阈值导致瓦片漂移误报（11.43%）。A/B 实验（临时换 HEAD 版 app.js 截图对比 0.00% 差异）证明非代码回归后，TOLERANCE_OVERRIDE 新增 museum:0.20，与 map/en 同档；未 --update 基线、未用 MASK_REGIONS 屏蔽（避免掩盖真实回归）。
+- **工具卫生**：.gitignore 新增 .dsh-memory/（dsh-memory 插件的工作区记忆目录，不进项目 git）。
+- **验收**：pipeline.py 全绿；browser_gate.py --no-lighthouse 连续多次 BROWSER GATE OK（5 页 / axe 全 WCAG / 视觉 diff / URL 后退 / 移动端 / 性能预算）；events=550 / sources=135 / persons=150 / low=40 / gazetteer=384 不变。
+- **遗留（需史料/用户拍板）**：高德瓦片中文地名、导航刻意中文入口是否清；hallmark 具体含义（用户提及但未明确，暂按当前可发布品质处理）；40 条 low 定点核实、Lighthouse CI 实测仍属 ROADMAP P3。
