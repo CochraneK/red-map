@@ -23,7 +23,7 @@ HEAD = """# 参考书目与数据来源说明
 > 每条史实条目（事件/人物）都可反查到具体来源与引用位置；项目数据库中
 > `sources.csv` / `references.json` 保存机器可读版本，此处为人可读汇总。
 >
-> 访问/抓取日期统一为 2026-11-23。
+> 访问/抓取日期以各条目 `accessed` 字段为准。
 
 ---
 
@@ -109,8 +109,12 @@ def fmt_gbt(r: dict) -> str:
     return ". ".join(parts) + "."
 
 
-def main():
-    data = json.loads(SRC.read_text(encoding="utf-8"))
+def build_lines(data: dict, event_count: int) -> list[str]:
+    """Pure renderer: references payload + event count -> REFERENCES.md lines.
+
+    Kept side-effect free so check_project.py can verify the committed
+    REFERENCES.md is not stale.
+    """
     refs = data["references"]
 
     books = [r for r in refs if (r.get("mediaType") in ("专著", "档案"))]
@@ -157,9 +161,6 @@ def main():
         lines.append(f"- **{r.get('title','')}** — {r.get('author','')}。{r.get('note','')}")
         lines.append(f"  - 项目纪律：此来源的事件 certainty=low，仅作候选线索。")
 
-    # 引用位置统计
-    events_path = BASE / "data" / "long_march_events.json"
-    event_count = len(json.loads(events_path.read_text(encoding="utf-8")).get("events", [])) if events_path.exists() else 0
     gen_date = data.get("accessedDate") or "2026-11-24"
     lines.append(FOOTER_TEMPLATE.format(ref_count=len(refs), event_count=event_count))
     top = sorted(refs, key=usage)[:14]
@@ -170,7 +171,14 @@ def main():
     lines.append("")
     lines.append(f"*生成日期：{gen_date}；共 {len(refs)} 条来源，其中专著 {len(books)}、网页 {len(webs)}、数据库 {len(dbase)}。*")
     lines.append("")
+    return lines
 
+
+def main():
+    data = json.loads(SRC.read_text(encoding="utf-8"))
+    events_path = BASE / "data" / "long_march_events.json"
+    event_count = len(json.loads(events_path.read_text(encoding="utf-8")).get("events", [])) if events_path.exists() else 0
+    lines = build_lines(data, event_count)
     OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"已生成 {OUT}（{len(lines)} 行）")
 

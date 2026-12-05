@@ -8,9 +8,12 @@ sync.
 """
 from __future__ import annotations
 
+import contextlib
 import csv
 from collections import defaultdict
 from datetime import date
+import importlib.util
+import io
 import json
 import math
 import re
@@ -20,15 +23,20 @@ import sys
 import tempfile
 from pathlib import Path
 
+from schema import (
+    AUTHORITATIVE_SOURCE_TYPES,
+    VALID_CERTAINTIES,
+    VALID_DATE_PRECISIONS,
+    VALID_EVENT_TYPES,
+    VALID_LAYERS,
+    VALID_SOURCE_TYPES,
+    is_authoritative_source,
+    normalize_source_type,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
-
 GAME_SOURCE_ID = "src_steam_longmarch_1934_1936"
-VALID_CERTAINTIES = {"high", "medium", "low"}
-VALID_LAYERS = {"march", "spark_march", "theme_stat", "historiography"}
-VALID_DATE_PRECISIONS = {"day", "month", "range", "approx"}
-VALID_EVENT_TYPES = {"战斗", "行军", "决策", "渡险", "会师", "牺牲", "民生", "史料"}
 # 经人工考据核验的真实长距离跨越（>300km）白名单：(prev_event_id, next_event_id)
 ALLOWED_MARCH_JUMPS = {
     ("r2_19360328_wumeng", "r2_19360425_shigu"),  # 红二、六军团1936年3月28日至4月25日横穿滇中至石鼓（28天392km）
@@ -62,12 +70,35 @@ def split_refs(value: str) -> list[str]:
     return [part.strip() for part in re.split(r"[;；,，|｜]+", value or "") if part.strip()]
 
 
+def _enabled(row: dict[str, str]) -> bool:
+    return str(row.get("enabled", "TRUE")).strip().lower() not in {"false", "0", "no", "n", "否", "禁用"}
+
+
+def check_source_type_enum() -> None:
+    """sourceType 必须是显式枚举；未知/空白不再默认成 authoritative。"""
+    print("[CHECK] sourceType enum")
+    bad: list[str] = []
+    for row in read_csv_rows("data_edit/sources.csv"):
+        sid = row.get("id") or "<unnamed>"
+        raw = normalize_source_type(row.get("sourceType", ""))
+        if not raw:
+            bad.append(f"{sid}(空白)")
+        elif raw not in VALID_SOURCE_TYPES:
+            bad.append(f"{sid}({raw})")
+    if bad:
+        raise RuntimeError(
+            f"{len(bad)} 条来源的 sourceType 非法或缺失（合法值：{', '.join(sorted(VALID_SOURCE_TYPES))}）："
+            + ", ".join(bad[:8])
+        )
+    print(f"[OK] all sources declare a known sourceType ({len(VALID_SOURCE_TYPES)} allowed values)")
+
+
 def check_source_provenance_policy() -> None:
     print("[CHECK] candidate-source certainty policy")
     violations: list[str] = []
     game_only = 0
     for row in read_csv_rows("data_edit/events.csv"):
-        if str(row.get("enabled", "TRUE")).strip().lower() in {"false", "0", "no", "n", "否", "禁用"}:
+        if not _enabled(row):
             continue
         refs = split_refs(row.get("sourceIds", ""))
         if refs == [GAME_SOURCE_ID]:
@@ -82,35 +113,44 @@ def check_source_provenance_policy() -> None:
     print(f"[OK] game-only candidate events keep low certainty: {game_only}")
 
 
+# certainty=high 的事实声明必须至少有一条 authoritative 来源。
+# workflow 类展品描述的是项目自身流程，不是历史事实，按项目约定豁免。
+CERTAINTY_TABLES = (
+    ("events.csv", "事件"),
+    ("persons.csv", "人物"),
+    ("exhibits.csv", "展板"),
+    ("artifacts.csv", "展品"),
+)
+
+
 def check_non_authoritative_certainty() -> None:
-    """certainty=high 的事件必须至少有一条 sourceType=authoritative 的权威来源支撑。"""
     print("[CHECK] non-authoritative source certainty ceiling")
     src_types: dict[str, str] = {}
     for row in read_csv_rows("data_edit/sources.csv"):
         sid = str(row.get("id", "")).strip()
         if sid:
-            src_types[sid] = str(row.get("sourceType", "") or "authoritative").strip().lower()
+            src_types[sid] = normalize_source_type(row.get("sourceType", ""))
     violations: list[str] = []
     checked = 0
-    for row in read_csv_rows("data_edit/events.csv"):
-        if str(row.get("enabled", "TRUE")).strip().lower() in {"false", "0", "no", "n", "否", "禁用"}:
-            continue
-        if str(row.get("certainty", "")).strip().lower() != "high":
-            continue
-        refs = split_refs(row.get("sourceIds", ""))
-        checked += 1
-        if not refs:
-            violations.append(row.get("id") or row.get("title") or "<unnamed>")
-            continue
-        types = {src_types.get(r, "authoritative") for r in refs}
-        if "authoritative" not in types:
-            violations.append(row.get("id") or row.get("title") or "<unnamed>")
+    for table, label in CERTAINTY_TABLES:
+        for row in read_csv_rows(f"data_edit/{table}"):
+            if not _enabled(row):
+                continue
+            if table == "artifacts.csv" and (row.get("artifactType") or "").strip().lower() == "workflow":
+                continue
+            if str(row.get("certainty", "")).strip().lower() != "high":
+                continue
+            refs = split_refs(row.get("sourceIds", ""))
+            checked += 1
+            row_id = row.get("id") or row.get("title") or "<unnamed>"
+            if not refs or not any(is_authoritative_source(src_types.get(r, "")) for r in refs):
+                violations.append(f"{label}:{row_id}")
     if violations:
         sample = ", ".join(violations[:10])
         raise RuntimeError(
-            f"{len(violations)} 个无权威来源支撑的事件错误地标为 certainty=high。示例：{sample}"
+            f"{len(violations)} 个无权威来源支撑的条目错误地标为 certainty=high。示例：{sample}"
         )
-    print(f"[OK] all {checked} certainty=high events have authoritative source support")
+    print(f"[OK] all {checked} certainty=high entries across 4 tables have authoritative source support")
 
 
 def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -128,7 +168,7 @@ def check_event_schema_and_cleanliness() -> None:
     dirty_locs: list[str] = []
     enabled_count = 0
     for row in read_csv_rows("data_edit/events.csv"):
-        if str(row.get("enabled", "TRUE")).strip().lower() in {"false", "0", "no", "n", "否", "禁用"}:
+        if not _enabled(row):
             continue
         enabled_count += 1
         eid = row.get("id") or "<unnamed>"
@@ -249,7 +289,7 @@ def check_visual_asset_provenance() -> None:
     missing_page: list[str] = []
     external = 0
     for row in read_csv_rows("data_edit/visual_assets.csv"):
-        if str(row.get("enabled", "TRUE")).strip().lower() in {"false", "0", "no", "n", "否", "禁用"}:
+        if not _enabled(row):
             continue
         page = row.get("imagePageUrl", "").strip()
         license_value = row.get("license", "").strip()
@@ -327,12 +367,14 @@ def check_required_files() -> None:
         "museum.html",
         "museum-immersive.html",
         "css/style.css",
+        "css/shell.css",
         "css/museum.css",
-        "css/immersive.css",
+        "css/scroll.css",
         "css/explore.css",
         "js/app.js",
+        "js/shell.js",
         "js/museum.js",
-        "js/immersive.js",
+        "js/scroll.js",
         "js/explore.js",
         "admin/index.html",
         "data_edit/sources.csv",
@@ -397,21 +439,81 @@ def check_generated_json_matches() -> None:
     print("[OK] table source reproduces published JSON")
 
 
+def _load_tool(name: str):
+    spec = importlib.util.spec_from_file_location(f"_redmap_{name}", ROOT / "tools" / f"{name}.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"无法加载工具模块：{name}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_derived_artifacts(data: dict) -> None:
+    """references.json / REFERENCES.md / variant_groups.json 必须能由表格重算出来。
+
+    CI 只跑 check_project，不跑 pipeline；这三份派生文件此前可以无限期过期。
+    """
+    print("[CHECK] derived artifacts freshness (references / bibliography / variants)")
+    bcd = _load_tool("build_cited_details")
+    rows, _ = bcd.build_rows(
+        ROOT / "data_edit" / "sources.csv",
+        ROOT / "data_edit" / "events.csv",
+        ROOT / "data_edit" / "persons.csv",
+    )
+    expected_refs = bcd.references_payload(rows)
+    ref_doc = json.loads((ROOT / "data" / "references.json").read_text(encoding="utf-8"))
+    actual_refs = ref_doc.get("references", [])
+    if expected_refs != actual_refs:
+        raise RuntimeError(
+            "data/references.json 与 sources.csv 不一致；请运行 tools/build_cited_details.py"
+        )
+
+    brm = _load_tool("build_references_md")
+    expected_md = "\n".join(brm.build_lines(ref_doc, len(data.get("events", []))))
+    actual_md = (ROOT / "REFERENCES.md").read_text(encoding="utf-8")
+    if expected_md != actual_md:
+        raise RuntimeError(
+            "REFERENCES.md 与 references.json 不一致；请运行 tools/build_references_md.py"
+        )
+
+    bvg = _load_tool("build_variant_groups")
+    with tempfile.TemporaryDirectory(prefix="red-map-variant-") as tmp:
+        out = Path(tmp) / "variant_groups.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            bvg.build(src=ROOT / "data" / "long_march_events.json", out_path=out)
+        expected_variants = json.loads(out.read_text(encoding="utf-8"))
+    actual_variants = json.loads((ROOT / "data" / "variant_groups.json").read_text(encoding="utf-8"))
+    if expected_variants != actual_variants:
+        raise RuntimeError(
+            "data/variant_groups.json 与发布 JSON 不一致；请运行 tools/build_json_from_tables.py"
+        )
+    print(
+        f"[OK] references.json ({len(actual_refs)}), REFERENCES.md, "
+        f"variant_groups.json ({len(actual_variants.get('groups', []))}) match the tables"
+    )
+
+
 def check_js_syntax() -> None:
     node = shutil.which("node")
     if not node:
         print("[WARN] 未找到 node，跳过 JS 语法检查")
         return
-    run([node, "--check", "js/app.js"])
-    run([node, "--check", "admin/admin.js"])
-    run([node, "--check", "js/museum.js"])
-    run([node, "--check", "js/immersive.js"])
-    run([node, "--check", "js/explore.js"])
+    for rel in (
+        "js/app.js",
+        "js/shell.js",
+        "js/museum.js",
+        "js/scroll.js",
+        "js/explore.js",
+        "js/immersive.js",  # archived 3D hall, kept for reference; must stay valid JS
+        "admin/admin.js",
+    ):
+        run([node, "--check", rel])
 
 
 def check_python_syntax() -> None:
     py_files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tools").glob("*.py"))
-    run([sys.executable, "-m", "py_compile", *py_files])
+    test_files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob("*.py"))
+    run([sys.executable, "-m", "py_compile", *py_files, *test_files])
 
 
 def check_inline_handlers_removed() -> None:
@@ -429,11 +531,15 @@ def check_inline_handlers_removed() -> None:
 
 
 def check_review_ledger(data: dict) -> None:
-    """核验台账门禁：判定"入库"的候选必须有对应发布事件（闭环审计）。"""
-    print("[CHECK] review ledger integrity (candidate decisions -> published events)")
+    """核验台账门禁：判定"入库"的候选必须有对应发布事件（闭环审计）。
+
+    注意：台账在 gitignored 的 research_private/ 下，CI 新 checkout 里不存在，
+    因此本检查是**本地门禁**，不能当作 CI 的闭环证明。
+    """
+    print("[CHECK] review ledger integrity (local-only; private ledger is gitignored)")
     ledger = ROOT / "research_private" / "book_candidates" / "review_ledger.csv"
     if not ledger.exists():
-        print("[OK] no review ledger yet (optional)")
+        print("[OK] skipped locally/CI: private review ledger not present (local-only check)")
         return
     with open(ledger, encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
@@ -464,10 +570,12 @@ def main() -> int:
         check_required_files()
         data = check_json()
         check_generated_json_matches()
+        check_derived_artifacts(data)
         check_python_syntax()
         check_js_syntax()
         check_inline_handlers_removed()
         check_source_registry_metadata()
+        check_source_type_enum()
         check_subjects_and_sources_hygiene()
         check_event_schema_and_cleanliness()
         check_march_route_jumps(data)

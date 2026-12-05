@@ -1,162 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="data:,">
-    <title>Red Ribbon Project · Interactive Map</title>
-    <meta name="description" content="An interactive map of the Long March: multiple Red Army routes, global chronological playback, convergence flags, and source-tiered evidence.">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Red Ribbon Project · Interactive Map">
-    <meta property="og:description" content="Multiple Red Army routes drawn independently while playback follows one global chronology.">
-    <meta property="og:image" content="docs/readme-home-en.png">
-    <link rel="alternate" hreflang="zh-CN" href="map.html">
-    <link rel="stylesheet" href="vendor/leaflet.css">
-    <link rel="stylesheet" href="css/style.css?v=21">
-    <link rel="stylesheet" href="css/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Red Ribbon Project · Interactive Map</title>
+  <meta name="description" content="An interactive map of the Long March: multiple Red Army routes, global chronological playback, convergence flags, and source-tiered evidence.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Red Ribbon Project · Interactive Map">
+  <meta property="og:description" content="Multiple Red Army routes drawn independently while playback follows one global chronology.">
+  <meta property="og:image" content="docs/readme-home-en.png">
+  <link rel="canonical" href="map.html?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="map.html">
+  <link rel="alternate" hreflang="en" href="index-en.html">
+  <meta http-equiv="refresh" content="0; url=map.html?lang=en">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #171514; color: #fff8ee; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
+    a { color: #f0bf60; font-weight: 800; }
+  </style>
 </head>
-
-<body class="theme-light page-map" data-lang="en">
-    <a class="skip-link" href="#map">Skip to map</a>
-    <nav class="site-nav" aria-label="Site navigation">
-        <a class="sn-brand" href="index-en.html">Red Ribbon</a>
-        <a href="museum.html" hreflang="zh-CN" lang="zh-CN">中文博物馆</a>
-        <a href="index-en.html" aria-current="page">Map</a>
-        <a href="explore.html" hreflang="zh-CN" lang="zh-CN">Explore (中文)</a>
-        <a href="museum-immersive.html" hreflang="zh-CN" lang="zh-CN">Immersive (中文)</a>
-        <button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false">Reduce motion</button>
-    </nav>
-    <div id="container">
-        <header class="header">
-            <div class="header-title-row">
-                <h1 data-i18n="appTitle">红飘带项目</h1>
-                <button id="lang-toggle" class="lang-toggle" type="button">English</button>
-            </div>
-            <p class="subtitle" data-i18n="subtitle">1934–1936年 · 多路红军星火铺开 · 突破围追堵截 · 最终大会师</p>
-        </header>
-
-        <div id="map"></div>
-
-        <div id="narrative-banner" class="narrative-banner hidden">
-            <div class="banner-kicker" id="banner-kicker">会师</div>
-            <div class="banner-title" id="banner-title">红军大会师</div>
-            <div class="banner-subtitle" id="banner-subtitle">星火汇流，长征胜利</div>
-        </div>
-
-        <div id="force-panel" class="force-panel">
-            <div class="map-filter-box" id="map-filter-box">
-                <div class="map-filter-row" role="group" aria-label="Scope">
-                    <button type="button" class="filter-pill active" data-scope="core" data-i18n="scopeCore">Core 1934–36</button>
-                    <button type="button" class="filter-pill" data-scope="all" data-i18n="scopeAll">All Sparks</button>
-                </div>
-                <div class="map-filter-row" role="group" aria-label="Evidence level">
-                    <button type="button" class="filter-pill active" data-evidence="verified" data-i18n="evVerified">Verified</button>
-                    <button type="button" class="filter-pill" data-evidence="high" data-i18n="evHigh">Authoritative</button>
-                    <button type="button" class="filter-pill" data-evidence="all" data-i18n="evAll">All + Clues</button>
-                </div>
-                <div class="map-filter-summary" id="map-filter-summary"></div>
-            </div>
-            <h3 data-i18n="routes">路线</h3>
-            <div id="force-list" class="force-list"></div>
-        </div>
-
-        <div id="place-panel" class="place-panel">
-            <div class="place-panel-head">
-                <h3 data-i18n="placeSearch">Place search</h3>
-                <button type="button" id="place-panel-close" class="close-btn place-close" aria-label="Close">×</button>
-            </div>
-            <input type="search" id="place-search-input" class="place-search-input" autocomplete="off"
-                   placeholder="Type a place, e.g. Lianghekou / Laoshanjie" data-i18n-placeholder="placeSearchPlaceholder">
-            <div id="place-results" class="place-results"></div>
-            <div id="place-hint" class="place-hint" hidden></div>
-        </div>
-        <button type="button" id="place-panel-toggle" class="place-panel-toggle" aria-expanded="false">
-            <span data-i18n="placeSearch">Place search</span>
-        </button>
-
-        <div id="timeline-control" class="timeline-control">
-            <div class="timeline-info">
-                <span class="date-display" id="current-date">1934年10月</span>
-                <span class="event-title" id="current-event-title">中央红军主力开始战略转移</span>
-            </div>
-            <div class="timeline-slider-container">
-                <input type="range" id="timeline-slider" min="0" max="100" value="0" aria-label="Event timeline">
-            </div>
-            <div class="timeline-labels">
-                <span>1934年10月</span>
-                <span>1936年10月</span>
-            </div>
-            <div class="player-controls">
-                <button id="prev-btn" class="control-btn" title="上一个事件">⏮</button>
-                <button id="play-btn" class="control-btn play-btn" title="播放">▶</button>
-                <button id="next-btn" class="control-btn" title="下一个事件">⏭</button>
-                <div class="speed-control">
-                    <label for="speed-select" data-i18n="speed">速度</label>
-                    <select id="speed-select" aria-label="Playback speed">
-                        <option value="0.5">0.5x</option>
-                        <option value="0.75">0.75x</option>
-                        <option value="1" selected>1x</option>
-                        <option value="1.25">1.25x</option>
-                        <option value="1.5">1.5x</option>
-                        <option value="2">2x</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <div id="event-panel" class="event-panel">
-            <div class="panel-header">
-                <h3 id="panel-title">事件详情</h3>
-                <button id="panel-close" class="close-btn">×</button>
-            </div>
-            <div class="panel-content" id="panel-content"></div>
-        </div>
-        <button type="button" id="force-panel-toggle" class="force-panel-toggle" aria-expanded="false" aria-controls="force-panel">Filters</button>
-        <button type="button" id="event-panel-toggle" class="event-panel-toggle" aria-expanded="false" aria-controls="event-panel">Event details</button>
-
-        <div id="stats-panel" class="stats-panel">
-            <h4 data-i18n="statsTitle">长征统计</h4>
-            <div class="stats-grid">
-                <div class="stat-item">
-                    <span class="stat-value" id="stat-joined">-</span>
-                    <span class="stat-label" id="joined-label">参征人数</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value" id="stat-loss">-</span>
-                    <span class="stat-label" id="loss-label">损失人数</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value" id="stat-victory">-</span>
-                    <span class="stat-label" id="victory-label">胜利记录</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value" id="stat-enemy">-</span>
-                    <span class="stat-label" id="enemy-label">歼俘敌</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value" id="stat-distance">-</span>
-                    <span class="stat-label" id="distance-label">里程推进</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-value" id="stat-duration">-</span>
-                    <span class="stat-label" id="duration-label">历时</span>
-                </div>
-            </div>
-            <div class="stats-note" id="stats-note">统计为史实口径与点位累积结合：参征/损失为约数，歼俘敌只汇总有明确数字的条目。</div>
-        </div>
-
-        <a href="museum.html" class="admin-link museum-link">Museum</a>
-
-        <div id="loading" class="loading">
-            <div class="loading-spinner"></div>
-            <p data-i18n="loading">正在加载长征数据...</p>
-        </div>
-    </div>
-
-    <script src="vendor/leaflet.js"></script>
-    <script src="vendor/leaflet.polylineDecorator.min.js"></script>
-    <script src="js/shell.js"></script>
-    <script src="js/app.js"></script>
+<body>
+  <main>
+    Opening the Red Ribbon Project interactive map. If nothing happens,
+    <a href="map.html?lang=en">open the English map</a>.
+  </main>
+  <script>window.location.replace('map.html?lang=en');</script>
 </body>
 </html>
-

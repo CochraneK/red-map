@@ -89,19 +89,24 @@ def extract_cites(rec):
     return out
 
 
-def main():
-    with open(SRC, encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f))
+def _read_csv(path):
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def build_rows(source_path=SRC, events_path=EVENTS, persons_path=PERSONS):
+    """Recompute citedDetail/usageCount in memory (never touches the CSV)."""
+    rows = _read_csv(source_path)
+    if not rows:
+        return rows, []
     fields = list(rows[0].keys())
     if "citedDetail" not in fields:
         fields.append("citedDetail")
     if "usageCount" not in fields:
         fields.append("usageCount")
 
-    with open(EVENTS, encoding="utf-8-sig", newline="") as f:
-        events = [r for r in csv.DictReader(f) if (r.get("enabled") or "TRUE").upper() != "FALSE"]
-    with open(PERSONS, encoding="utf-8-sig", newline="") as f:
-        persons = list(csv.DictReader(f))
+    events = [r for r in _read_csv(events_path) if (r.get("enabled") or "TRUE").upper() != "FALSE"]
+    persons = _read_csv(persons_path)
 
     # sid -> {loc: count}
     cites = defaultdict(lambda: defaultdict(int))
@@ -141,11 +146,35 @@ def main():
         r["citedDetail"] = "；".join(locs[:MAX_LOC])
         if len(locs) > MAX_LOC:
             r["citedDetail"] += f" 等{len(locs)}处"
+    return rows, fields
 
-    with open(SRC, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
+
+def references_payload(rows):
+    return [{k: r.get(k) or "" for k in
+             ["id", "author", "title", "publisher", "year", "pubDate", "edition",
+              "mediaType", "url", "accessed", "sourceType", "citedDetail",
+              "usageCount", "note"]}
+            for r in rows]
+
+
+def main(argv=None):
+    import argparse
+    from datetime import date as _date
+
+    ap = argparse.ArgumentParser(description="重算 sources.csv 的 citedDetail/usageCount 并生成 references.json")
+    ap.add_argument("--sources", default=str(SRC))
+    ap.add_argument("--events", default=str(EVENTS))
+    ap.add_argument("--persons", default=str(PERSONS))
+    ap.add_argument("--out", default=str(OUT_JSON))
+    ap.add_argument("--no-write-sources", action="store_true", help="只生成 references.json，不回写 sources.csv")
+    args = ap.parse_args(argv)
+
+    rows, fields = build_rows(Path(args.sources), Path(args.events), Path(args.persons))
+    if not args.no_write_sources:
+        with open(args.sources, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(rows)
 
     # 汇总打印
     n_with_loc = sum(1 for r in rows if r.get("citedDetail"))
@@ -156,19 +185,13 @@ def main():
         if r.get("citedDetail"):
             print(f"         引用位置: {r['citedDetail'][:80]}")
 
-    # 同步 references.json
-    refs = []
-    for r in rows:
-        refs.append({k: r.get(k) or "" for k in
-                     ["id", "author", "title", "publisher", "year", "pubDate", "edition",
-                      "mediaType", "url", "accessed", "sourceType", "citedDetail",
-                      "usageCount", "note"]})
-    from datetime import date as _date
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(json.dumps({"accessedDate": _date.today().isoformat(), "count": len(refs),
-                                    "references": refs}, ensure_ascii=False, indent=1),
-                        encoding="utf-8")
-    print(f"references.json 已更新")
+    refs = references_payload(rows)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"accessedDate": _date.today().isoformat(), "count": len(refs),
+                               "references": refs}, ensure_ascii=False, indent=1),
+                   encoding="utf-8")
+    print(f"references.json 已更新 -> {out}")
 
 
 if __name__ == "__main__":

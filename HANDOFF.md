@@ -87,7 +87,9 @@ Keep the public museum/map reproducible from structured sources while reducing h
 - 公开页面不得再放 `admin/index.html` 链接；后台仍可直接访问 `/admin/index.html`，其导入默认 `certainty=low`。
 - 地图 iframe 用 `map.html?embed=1`；`?embed=1` 会隐藏共享导航与详情入口，避免博物馆套博物馆。
 - 发布前除 `python tools/pipeline.py` 外必须跑 `python tools/browser_gate.py`（CI 已接）；基线在 `tests/baselines/`，设计变更用 `--update` 重拍。
-- Leaflet CDN 带 SRI；Three.js / axe-core 已本地化到 `vendor/`。改 CDN 版本必须重算 SRI。
+- Leaflet 1.9.4 已本地化到 `vendor/`（本地文件，无 SRI）；`js/immersive.js` / `css/immersive.css` / `vendor/three.module.js` 是已下线的 3D 实验归档，当前页面不引用，不要删除，也不要让新功能依赖它们。
+- `index-en.html` 现在只是落到 `map.html?lang=en` 的薄入口；英文页面的 markup 只在 `map.html` 维护一份，禁止再复制一份 HTML。
+- `data/long_march_events.json`、`data/variant_groups.json`、`data/references.json`、`REFERENCES.md` 都是生成物；`check_project.py` 会验证四者可复现，手改会被 CI 打回。
 
 ## Validation
 
@@ -121,5 +123,15 @@ python tools/browser_gate.py
 - **验收方式**：`python tools/pipeline.py`（五步全绿）+ Edge 无头浏览器冒烟测试（`research_private/p2_smoke_test.py`：6 页 + 4 条深链 0 运行时错误，含 `window.marchMap` 双模式切换往返断言）。注意离线冒烟测试需为 Leaflet 提供 stub（`L.control.zoom` / `L.Symbol.arrowHead` / `L.point` 是三个必填桩）。
 - **下一步（P3）**：OCR 批处理管线补全陕北地方志；敌军节点与烈士陵园坐标精校；`gazetteer.csv` 接入前端地名检索与同名异地说提示；剩余 40 条 `low`（多为 1933–1935 陕甘根据地建设史与红七军团闽赣转战）定点核实。
 
+
+## 2026-12-06 update — audit remediation (v46)
+
+- **Gate shape changed**: `tools/schema.py` is now the single source of enums. `sourceType` is fail-closed (blank/unknown never becomes `authoritative`), `enabled` typos are errors, duplicate events are errors, auto ids use the normalized date. `certainty=high` is enforced across events/persons/exhibits/artifacts (workflow notes exempt).
+- **CI now guards derivatives**: `check_project.py` regenerates and byte-compares `data/references.json`, `REFERENCES.md`, `data/variant_groups.json`. If you edit `sources.csv`, run `python tools/pipeline.py` before committing.
+- **English page is single-source**: `index-en.html` only redirects to `map.html?lang=en`. Never re-copy the map markup; `browser_gate.py` asserts the force-collapse and memorial nodes on the EN rendering.
+- **Admin is preview-only**: canonical output is `data_edit`-compatible `events.csv` / `subjects.csv`. Do not replace `data/long_march_events.json` with the JSON export.
+- **Caching**: data fetches use `cache:'no-cache'` (ETag revalidation). Keep it; a `?v=timestamp` + `no-store` pair re-downloads the 1.2MB dataset on every page.
+- **Added tests**: `python -m unittest discover -s tests -v` (8 rules); CI runs it after `check_project.py`.
+- **Validation**: `check_project.py` green; unittest 8/8; `browser_gate.py --no-lighthouse` OK on 5 pages.
 
 Do not rely on chat history as project state; update Git before handing off.

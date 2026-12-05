@@ -153,8 +153,11 @@ def main():
         r["accessed"] = ACCESSED if url.startswith("http") else ""
 
         # ---- sourceType 兜底 ----
+        # Fail closed: an unclassified source must never become "authoritative".
+        # If the type is genuinely authoritative, set it explicitly in BOOK_META
+        # or in sources.csv; the publication gate rejects unknown enum values.
         if not (r.get("sourceType") or "").strip():
-            r["sourceType"] = "authoritative"
+            r["sourceType"] = "public_narrative"
 
     with open(SRC, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)

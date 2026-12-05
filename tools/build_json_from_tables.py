@@ -10,6 +10,9 @@ from __future__ import annotations
 import argparse, csv, json, re, sys
 from datetime import date
 from pathlib import Path
+
+from schema import VALID_SOURCE_TYPES, normalize_source_type
+
 ROOT = Path(__file__).resolve().parents[1]
 EDIT_DIR = ROOT / 'data_edit'
 DEFAULT_OUT = ROOT / 'data' / 'long_march_events.json'
@@ -37,11 +40,12 @@ def split_cell(value: str) -> list[str]:
     return [p.strip() for p in re.split(r'[;；,，|｜]+', value or '') if p.strip()]
 
 def is_enabled(value: str) -> bool:
+    """Fail closed: a typo such as `FASLE` must not silently publish the row."""
     v = (value or '').strip().lower()
     if not v: return True
     if v in TRUE_VALUES: return True
     if v in FALSE_VALUES: return False
-    return True
+    raise ValueError(f'enabled 值无法识别（只接受 TRUE/FALSE/1/0/是/否）：{value!r}')
 
 def parse_int(value: str, default=None, field='整数'):
     if value in ('', None): return default
@@ -64,8 +68,9 @@ def normalize_date(value: str) -> str:
     try: return date(y,m,d).isoformat()
     except Exception: raise ValueError(f'date 不是有效日期：{value}')
 
-def make_id(row: dict[str,str], row_no: int) -> str:
-    raw_date = re.sub(r'\D','', row.get('date','')) or 'date'
+def make_id(row: dict[str,str], row_no: int, event_date: str) -> str:
+    """自动 id 必须只取决于规范化后的日期，避免 `1935-1-5` 与 `19350105` 生成不同 id。"""
+    raw_date = re.sub(r'\D','', event_date) or 'date'
     force = re.sub(r'[^A-Za-z0-9_]+','_', row.get('forceId','force'))[:32]
     seq = re.sub(r'[^A-Za-z0-9_]+','_', row.get('sequence','') or f'{row_no:03d}')
     return f'evt_{raw_date}_{force}_{seq}'
@@ -102,7 +107,16 @@ def read_sources(errors, warnings):
         if not sid: warnings.append(f'sources.csv 第 {i} 行缺少 id，已跳过'); continue
         if sid in ids: errors.append(f'sources.csv 第 {i} 行 id 重复：{sid}'); continue
         ids.add(sid)
-        src={'id':sid,'title':row.get('title',''),'publisher':row.get('publisher',''),'url':row.get('url',''),'note':row.get('note',''),'sourceType':row.get('sourceType','') or 'authoritative'}
+        raw_type=normalize_source_type(row.get('sourceType',''))
+        if not raw_type:
+            # Fail closed: an untyped source is candidate material, not proof.
+            errors.append(f'sources.csv 第 {i} 行未标注 sourceType，不能进入发布数据：{sid}')
+            source_type='public_narrative'
+        elif raw_type not in VALID_SOURCE_TYPES:
+            raise ValueError(f'sources.csv 第 {i} 行 sourceType 非法：{raw_type!r}（{sid}）')
+        else:
+            source_type=raw_type
+        src={'id':sid,'title':row.get('title',''),'publisher':row.get('publisher',''),'url':row.get('url',''),'note':row.get('note',''),'sourceType':source_type}
         add_optional(src,row,'author','year','pubDate','mediaType','edition','citedDetail','accessed')
         if row.get('usageCount','').strip():
             src['usageCount']=parse_int(row.get('usageCount',''),0,'sources.usageCount')
@@ -270,11 +284,11 @@ def build(strict=True):
             seq=parse_int(row.get('sequence',''), i, 'sequence') or i
         except Exception as exc:
             errors.append(f'events.csv 第 {i} 行错误：{exc}'); continue
-        eid=row.get('id','').strip() or make_id(row,i)
+        eid=row.get('id','').strip() or make_id(row,i,event_date)
         if eid in event_ids: errors.append(f'events.csv 第 {i} 行 id 重复：{eid}'); continue
         event_ids.add(eid)
         dkey=f'{event_date}|{force_id}|{title}|{loc}'
-        if dkey in dedup: warnings.append(f'events.csv 第 {i} 行疑似重复事件，已跳过：{dkey}'); continue
+        if dkey in dedup: errors.append(f'events.csv 第 {i} 行疑似重复事件（日期/部队/标题/地点相同），请显式禁用重复行：{dkey}'); continue
         dedup.add(dkey)
         srcs=split_cell(row.get('sourceIds',''))
         missing=[sid for sid in srcs if sid not in source_ids]

@@ -21,6 +21,7 @@ let scopeMode = 'core';        // 'core' (核心长征 1934-36) | 'all' (全域�
 let evidenceMode = 'verified'; // 'verified' (权威+一手) | 'high' (仅权威) | 'all' (全部含待证线索)
 let highlightedPerson = '';
 let sourceById = new Map();
+let subjectById = new Map();
 let variantIndex = new Map();
 let playTimer = null;
 let playSpeed = 1;
@@ -71,7 +72,8 @@ const UI = {
     placeSearch: '地名检索', placeSearchPlaceholder: '输入地名，如 两河口 / 老山界 / 通道',
     placeResults: '处相关地点', placeNoResult: '未找到匹配地名', placeDisambig: '同名消歧',
     placeModern: '今属', placeHistorical: '旧称', placeEvents: '相关事件',
-    placeOpen: '展开地名检索', placeClose: '收起地名检索'
+    placeOpen: '展开地名检索', placeClose: '收起地名检索',
+    noEvents: '当前筛选没有事件', emptyHint: '请放宽时空范围或证据层级后重试。'
   },
   en: {
     appTitle: 'Red Ribbon Project',
@@ -81,6 +83,7 @@ const UI = {
     statsNote: 'Figures combine historical conventions and event-level accumulation. Losses and participants are approximate; enemy defeated only includes nodes with explicit figures.',
     detail: 'Event Details', time: 'Time', force: 'Route', type: 'Type', place: 'Place', result: 'Result', casualties: 'Losses', participants: 'People / groups',
     loading: 'Loading Long March data...', langBtn: '中文', days: 'days', li: 'li', approx: 'approx.',
+    noEvents: 'No events match the current filters', emptyHint: 'Relax the scope or evidence level and try again.',
     meetingKicker: 'Convergence', meetingSubtitle: 'Scattered sparks converge, pushing the Long March toward victory.',
     sacrificeKicker: 'Sacrifice', sacrificeSubtitle: 'Lives were given so the columns could continue.',
     enemyKicker: 'Encirclement', enemySubtitle: 'Pursuit and blockade pressed from all sides; mobility became survival.',
@@ -124,7 +127,11 @@ document.addEventListener('DOMContentLoaded', initApp);
 
 async function initApp() {
   try {
-    currentLang = document.body?.dataset?.lang === 'en' ? 'en' : 'zh';
+    // index-en.html is a thin entry that lands on map.html?lang=en; keep the
+    // query-parameter path first-class so there is only one map markup source.
+    const queryLang = new URLSearchParams(window.location.search).get('lang');
+    currentLang = (document.body?.dataset?.lang === 'en' || queryLang === 'en') ? 'en' : 'zh';
+    document.body.dataset.lang = currentLang;
     document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
     marchData = await loadDataFromFile();
     await loadVariantGroupsForMap();
@@ -153,14 +160,16 @@ async function initApp() {
 }
 
 async function loadDataFromFile() {
-  const res = await fetch(`${DATA_URL}?v=${Date.now()}`, { cache: 'no-store' });
+  // Revalidate instead of re-downloading 1.2MB on every visit: Pages serves
+  // ETag/Last-Modified, so `no-cache` still guarantees freshness via 304.
+  const res = await fetch(DATA_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`数据文件加载失败：${res.status} ${res.statusText}`);
   return await res.json();
 }
 
 async function loadVariantGroupsForMap() {
   try {
-    const res = await fetch(`data/variant_groups.json?v=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch('data/variant_groups.json', { cache: 'no-cache' });
     if (!res.ok) return;
     const payload = await res.json();
     variantIndex = new Map();
@@ -173,6 +182,7 @@ async function loadVariantGroupsForMap() {
 function prepareData() {
   if (!marchData || !Array.isArray(marchData.subjects) || !Array.isArray(marchData.events)) throw new Error('数据格式错误：必须包含 subjects 与 events。');
   sourceById = new Map((marchData.sources || []).map(s => [s.id, s]));
+  subjectById = new Map((marchData.subjects || []).map(s => [s.id, s]));
   gazetteer = Array.isArray(marchData.gazetteer) ? marchData.gazetteer : [];
   gazetteerByName = new Map(gazetteer.map(p => [p.name, p]));
   marchData.subjects.forEach(s => { if (s.id === 'enemy_kmt' || s.id === 'enemy_japan') s.isEnemy = true; });
@@ -211,7 +221,8 @@ function eventPassesFilters(e) {
 function rebuildVisibleEvents(anchorEventId = null) {
   const prevId = anchorEventId || sortedEvents[currentSortedIndex]?.id || null;
   sortedEvents = allNormalizedEvents.filter(eventPassesFilters);
-  if (!sortedEvents.length) sortedEvents = [...allNormalizedEvents];
+  // Do NOT fall back to the full set: an empty filter result must stay empty,
+  // otherwise the map shows 550 nodes while the filter buttons claim otherwise.
   sortedEvents.forEach((e, idx) => { e._globalOrder = idx + 1; });
   if (prevId) {
     const idx = sortedEvents.findIndex(e => e.id === prevId);
@@ -304,11 +315,27 @@ function initMap() {
 
 /* 视口安全边距：右侧路线面板 / 左侧详情卡 / 底部时间轴会遮住地图边缘。
    用 fitBounds 的 padding 让内容落进可见区域，而不是让用户自己拖。 */
+function elementWidth(el) {
+  if (!el) return 0;
+  const measured = el.offsetWidth;
+  if (measured) return measured;
+  // display:none panels have offsetWidth 0 but still expose their computed width.
+  const computed = parseFloat(window.getComputedStyle(el).width);
+  return Number.isFinite(computed) ? computed : 0;
+}
 function safePadding() {
   const w = window.innerWidth;
-  if (w <= 900) return { paddingTopLeft: [8, 8], paddingBottomRight: [8, 220] };
-  // 右侧路线面板 300px + 底部时间轴 159px + 左右余量；把地图内容推到可见区中央
-  return { paddingTopLeft: [360, 90], paddingBottomRight: [350, 230] };
+  const timeline = document.querySelector('.timeline-control');
+  const timelineH = timeline ? timeline.offsetHeight : 0;
+  if (w <= 900) return { paddingTopLeft: [8, 8], paddingBottomRight: [8, Math.max(220, timelineH + 120)] };
+  // 按面板实际宽度留白：固定 360/350 在 901–1180px 会把地图挤成一条缝。
+  const header = document.querySelector('.header');
+  const headerH = header ? header.offsetHeight : 0;
+  const left = 16 + Math.max(286, elementWidth(document.getElementById('event-panel'))) + 12;
+  const right = 16 + Math.max(40, elementWidth(document.getElementById('force-panel'))) + 12;
+  const top = Math.max(90, headerH + 16);
+  const bottom = Math.max(170, timelineH + 40);
+  return { paddingTopLeft: [left, top], paddingBottomRight: [right, bottom] };
 }
 function fitAllEvents() {
   if (!map) return;
@@ -403,9 +430,11 @@ function initTimeline() {
 }
 function updateTimelineLabels() {
   const labels = document.querySelector('.timeline-labels');
-  if (!labels || !sortedEvents.length) return;
+  if (!labels) return;
   const fmt = currentLang === 'en' ? formatDateEn : formatDateZh;
-  labels.innerHTML = `<span>${fmt(sortedEvents[0].date)}</span><span>${fmt(sortedEvents[sortedEvents.length - 1].date)}</span>`;
+  const first = sortedEvents[0];
+  const last = sortedEvents[sortedEvents.length - 1];
+  labels.innerHTML = `<span>${first ? fmt(first.date) : '—'}</span><span>${last ? fmt(last.date) : '—'}</span>`;
 }
 function bindPanelClose() {
   const panel = document.getElementById('event-panel');
@@ -443,8 +472,17 @@ function bindLanguageToggle() {
   btn.addEventListener('click', () => {
     currentLang = currentLang === 'zh' ? 'en' : 'zh';
     document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
-    applyLanguage(); syncForcePanel(); refreshAllMarkerIcons(); updateTimelineDisplay(); updateStats(); updateEventPanel(sortedEvents[currentSortedIndex]); updateSpecialEffects(sortedEvents[currentSortedIndex]);
+    applyLanguage(); syncLangParam(); syncForcePanel(); refreshAllMarkerIcons(); updateTimelineDisplay(); updateStats(); updateEventPanel(sortedEvents[currentSortedIndex]); updateSpecialEffects(sortedEvents[currentSortedIndex]);
   });
+}
+/* Keep ?lang= in sync with the toggle so a reload does not silently revert
+   an English visitor back to the previous language after switching. */
+function syncLangParam() {
+  const url = new URL(window.location.href);
+  if (currentLang === 'en') url.searchParams.set('lang', 'en');
+  else url.searchParams.delete('lang');
+  if (url.href === window.location.href) return;
+  try { window.history.replaceState(window.history.state, '', url.href); } catch (_) { /* file:// */ }
 }
 function bindHashNavigation() {
   window.addEventListener('hashchange', () => {
@@ -459,6 +497,7 @@ function applyQueryState() {
   const qs = new URLSearchParams(window.location.search);
   if (!qs.has('event') && !qs.has('scope') && !qs.has('evidence') && !qs.has('force')) return false;
   let changed = false;
+  let target = null;
   const scope = qs.get('scope');
   const evidence = qs.get('evidence');
   if ((scope === 'core' || scope === 'all') && scope !== scopeMode) { scopeMode = scope; changed = true; }
@@ -470,20 +509,24 @@ function applyQueryState() {
   }
   const eventId = qs.get('event');
   if (eventId && allNormalizedEvents.length) {
-    const target = allNormalizedEvents.find(e => e.id === eventId);
+    target = allNormalizedEvents.find(e => e.id === eventId) || null;
     if (target) {
       if (scopeMode === 'core' && (target.layer || 'march') !== 'march') { scopeMode = 'all'; changed = true; }
       if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
       else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
-      const idx = allNormalizedEvents.indexOf(target);
-      const sortedIdx = sortedEvents.findIndex(e => e.id === target.id);
-      if (sortedIdx >= 0) currentSortedIndex = sortedIdx;
-      else if (changed) rebuildVisibleEvents(target.id);
-      void idx;
       changed = true;
     }
   }
-  if (changed) syncMapFilterButtons();
+  if (changed) {
+    // A shared URL may change scope/evidence without naming an event; the
+    // visible set must be rebuilt, not just the filter buttons.
+    rebuildVisibleEvents(target ? target.id : null);
+    syncMapFilterButtons();
+  }
+  if (target) {
+    const sortedIdx = sortedEvents.findIndex(e => e.id === target.id);
+    if (sortedIdx >= 0) currentSortedIndex = sortedIdx;
+  }
   return changed;
 }
 let urlSyncTimer = null;
@@ -494,6 +537,8 @@ let urlHistoryMode = 'replace';  // 'push' = 用户主动翻页（可后退）�
 function syncUrlState(pushHistory = false) {
   if (!urlSyncReady || !userChangedUrlState) return;
   if (pushHistory || urlPushNext) { urlHistoryMode = 'push'; urlPushNext = false; }
+  // Coalesce rapid renders into one history write instead of stacking timers.
+  if (urlSyncTimer) { window.clearTimeout(urlSyncTimer); urlSyncTimer = null; }
   urlSyncTimer = window.setTimeout(() => {
     const event = sortedEvents[currentSortedIndex];
     const qs = new URLSearchParams(window.location.search);
@@ -706,7 +751,10 @@ function bindPlaybackA11y() {
     progress.id = 'timeline-progress';
     progress.className = 'sr-only';
     progress.setAttribute('aria-live', 'polite');
-    document.querySelector('.timeline-labels')?.appendChild(progress);
+    // Must live OUTSIDE .timeline-labels: updateTimelineLabels() rewrites that
+    // container's innerHTML on every filter/language change and would delete
+    // the live region (screen readers then stop announcing the timeline).
+    (document.querySelector('.timeline-control') || document.body).appendChild(progress);
   }
 }
 function stepTimeline(delta) { const next = Math.max(0, Math.min(sortedEvents.length - 1, currentSortedIndex + delta)); if (next !== currentSortedIndex) { currentSortedIndex = next; userChangedUrlState = true; urlPushNext = true; renderCurrentState(true); } }
@@ -716,6 +764,7 @@ function getPlaybackDelay(event) {
   return event?.type === '会师' ? Math.max(base + 2200, 4400) : base;
 }
 function startPlay() {
+  if (!sortedEvents.length) return;
   if (currentSortedIndex >= sortedEvents.length - 1) {
     currentSortedIndex = 0;
     renderCurrentState(true);
@@ -736,7 +785,8 @@ function scheduleNextStep() {
 function stopPlay() { if (playTimer) window.clearTimeout(playTimer); playTimer = null; document.getElementById('play-btn').textContent = '▶'; document.getElementById('play-btn').setAttribute('aria-pressed', 'false'); }
 
 function renderCurrentState(panToCurrent = true) {
-  if (!map || !sortedEvents.length) return;
+  if (!map) return;
+  if (!sortedEvents.length) { renderEmptyState(); return; }
   const displayed = sortedEvents.slice(0, currentSortedIndex + 1);
   const activeDisplayed = displayed.filter(e => activeForces.has(e.forceId));
   const latestByForce = getLatestEventByForce(activeDisplayed);
@@ -747,6 +797,22 @@ function renderCurrentState(panToCurrent = true) {
   syncUrlState();
   const currentEvent = sortedEvents[currentSortedIndex];
   if (!document.body.classList.contains('reduce-motion') && panToCurrent && currentEvent && activeForces.has(currentEvent.forceId) && currentEvent.location?.coordinates) map.panTo(currentEvent.location.coordinates, { animate:true, duration:.55 });
+}
+function renderEmptyState() {
+  // Empty filter result: clear every layer instead of leaving stale markers,
+  // routes or statistics on screen.
+  reconcileRoutes([]);
+  reconcileMarkers([], new Map());
+  reconcileLabels([], new Map());
+  updateTimelineDisplay();
+  resetStats();
+  updateEventPanel(null);
+  syncUrlState();
+}
+function resetStats() {
+  ['stat-joined', 'stat-loss', 'stat-victory', 'stat-enemy', 'stat-distance', 'stat-duration']
+    .forEach(id => setText(id, '—'));
+  setText('stats-note', t('statsNote'));
 }
 function getLatestEventByForce(events) { const latest = new Map(); events.forEach(e => { const old = latest.get(e.forceId); if (!old || e._globalOrder > old._globalOrder) latest.set(e.forceId, e); }); return latest; }
 
@@ -1042,9 +1108,19 @@ function showMeetingFlag(event) {
 function offsetCoordinates(coords, count) { if (count === 0) return coords; const angle = (count * 47) * Math.PI / 180; const radius = .022 + Math.floor(count / 6) * .012; return [coords[0] + Math.sin(angle) * radius, coords[1] + Math.cos(angle) * radius]; }
 
 function updateTimelineDisplay() {
-  const event = sortedEvents[currentSortedIndex];
-  if (!event) return;
   const slider = document.getElementById('timeline-slider');
+  const event = sortedEvents[currentSortedIndex];
+  if (!event) {
+    if (slider) {
+      slider.value = 0;
+      slider.setAttribute('aria-valuetext', t('noEvents'));
+    }
+    setText('current-date', '—');
+    setText('current-event-title', t('noEvents'));
+    setText('timeline-step-count', '0 / 0');
+    document.getElementById('timeline-progress')?.replaceChildren(document.createTextNode(t('noEvents')));
+    return;
+  }
   slider.value = currentSortedIndex;
   slider.setAttribute('aria-valuetext', `${getDisplayDate(event)}${currentLang === 'en' ? ', ' : '，'}${getEventTitle(event)}`);
   document.getElementById('current-date').textContent = getDisplayDate(event);
@@ -1136,10 +1212,15 @@ function renderMapVariantHTML(event) {
 }
 
 function updateEventPanel(event) {
-  if (!event) return;
   const panel = document.getElementById('event-panel');
   const title = document.getElementById('panel-title');
   const content = document.getElementById('panel-content');
+  if (!event) {
+    if (title) title.textContent = t('noEvents');
+    if (content) content.innerHTML = `<p class="event-description">${escapeHTML(t('emptyHint'))}</p>`;
+    document.getElementById('event-panel-toggle')?.setAttribute('aria-expanded', 'false');
+    return;
+  }
   const force = getSubject(event.forceId) || {};
 
   title.textContent = getEventTitle(event);
@@ -1185,7 +1266,10 @@ function updateEventPanel(event) {
 }
 function getPopupHTML(event, force) {
   const firstSrc = (event.sourceIds || []).map(id => sourceById.get(id)?.title).filter(Boolean)[0] || '';
-  return `<div class="popup-card"><h4 style="color:${escapeAttr(force.isEnemy ? '#777' : (force.color || '#555'))}">${escapeHTML(getEventTitle(event))}</h4><p>${getEvidenceBadgeHTML(event.certainty)} ${escapeHTML(getDisplayDate(event))}｜${escapeHTML(getSubjectName(force))}｜${escapeHTML(getTypeLabel(event.type))}</p><p>${escapeHTML(getLocationName(event))}</p><p class="popup-desc">${escapeHTML(getEventDescription(event)).slice(0,105)}${getEventDescription(event).length > 105 ? '……' : ''}</p>${firstSrc ? `<p style="font-size:11px;color:#6e6658;margin-top:5px;">${currentLang === 'en' ? 'Source: ' : '出处：'}${escapeHTML(firstSrc)}</p>` : ''}</div>`;
+  const desc = getEventDescription(event);
+  // Slice BEFORE escaping, otherwise a cut can split an entity (`&#039;`).
+  const descHtml = `${escapeHTML(desc.slice(0, 105))}${desc.length > 105 ? '……' : ''}`;
+  return `<div class="popup-card"><h4 style="color:${escapeAttr(force.isEnemy ? '#777' : (force.color || '#555'))}">${escapeHTML(getEventTitle(event))}</h4><p>${getEvidenceBadgeHTML(event.certainty)} ${escapeHTML(getDisplayDate(event))}｜${escapeHTML(getSubjectName(force))}｜${escapeHTML(getTypeLabel(event.type))}</p><p>${escapeHTML(getLocationName(event))}</p><p class="popup-desc">${descHtml}</p>${firstSrc ? `<p style="font-size:11px;color:#6e6658;margin-top:5px;">${currentLang === 'en' ? 'Source: ' : '出处：'}${escapeHTML(firstSrc)}</p>` : ''}</div>`;
 }
 
 function updateStats(activeDisplayedEvents = null, allDisplayedEvents = null) {
@@ -1239,7 +1323,7 @@ function getSubjectName(force) { if (!force) return ''; return currentLang === '
 function getLocationName(event) { if (currentLang !== 'en') return event.location?.name || ''; const cn = event.location?.name || ''; return event.location?.nameEn || LOCATION_EN_FALLBACK[cn] || cn; }
 function getTypeLabel(type) { return currentLang === 'en' ? (TYPE_LABELS_EN[type] || type) : type; }
 function getDisplayDate(event) { return currentLang === 'en' ? formatDateEn(event.date) : formatDateZh(event.date); }
-function getSubject(id) { return marchData.subjects.find(s => s.id === id); }
+function getSubject(id) { return subjectById.get(id); }
 function groupBy(items, fn) { return items.reduce((acc, item) => { const key = fn(item); (acc[key] ||= []).push(item); return acc; }, {}); }
 function sortEventAscending(a,b) { return new Date(a.date) - new Date(b.date) || Number(a.sequence || 0) - Number(b.sequence || 0) || (a._globalOrder || 0) - (b._globalOrder || 0); }
 function formatDateZh(dateStr) { const d = parseDate(dateStr); return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`; }
@@ -1262,7 +1346,7 @@ async function initMemorialLayer() {
   const btn = document.getElementById('memorial-toggle');
   if (!btn) return;
   try {
-    const res = await fetch('data/memorial_sites.geojson?t=' + Date.now(), { cache: 'no-store' });
+    const res = await fetch('data/memorial_sites.geojson', { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     memorialData = await res.json();
   } catch (err) {

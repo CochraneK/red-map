@@ -9,7 +9,7 @@
 <body>
   <div class="admin-container">
     <aside class="sidebar">
-      <div class="sidebar-header"><h2>长征数据管理</h2><p>本地编辑 · 导出 JSON 后替换数据文件</p></div>
+      <div class="sidebar-header"><h2>长征数据管理</h2><p>本地编辑 · 导出 data_edit CSV 后重建</p></div>
       <nav class="sidebar-nav">
         <a href="#events" class="nav-item active" data-section="events"><span>📍</span><b>事件管理</b></a>
         <a href="#subjects" class="nav-item" data-section="subjects"><span>🚩</span><b>主体管理</b></a>
@@ -19,7 +19,7 @@
       <div class="sidebar-footer"><a href="../map.html" class="back-link">← 返回地图</a></div>
     </aside>
     <main class="main-content">
-      <div class="editor-notice">提示：这是静态项目的本地数据编辑器。修改后请导出 JSON，并替换 <code>data/long_march_events.json</code>；如果继续使用表格流程，也要同步维护 <code>data_edit/*.csv</code>。</div>
+      <div class="editor-notice">提示：可发布的真源是 <code>data_edit/*.csv</code>。修改后请导出 <b>events.csv / subjects.csv</b>，替换表格后运行 <code>python tools/pipeline.py</code>。不要直接用导出的 JSON 覆盖 <code>data/long_march_events.json</code>——它是生成文件，下次构建会覆盖，而且 <code>check_project.py</code> 会报“表格无法复现 JSON”。</div>
 
       <section id="events-section" class="content-section active">
         <header class="section-header"><div><h1>事件管理</h1><p>人物事件也直接归入所在部队路线，颜色和连线随部队一致。</p></div><button class="btn btn-primary" id="add-event-btn">+ 添加事件</button></header>
@@ -40,14 +40,14 @@
 
       <section id="subjects-section" class="content-section">
         <header class="section-header"><div><h1>主体管理</h1><p>主体颜色会联动地图路线、点位和事件编辑下拉框。</p></div><button class="btn btn-primary" id="add-subject-btn">+ 添加主体</button></header>
-        <div class="subject-type-tabs"><button class="tab-btn active" data-type="all">全部</button><button class="tab-btn" data-type="force">部队/路线</button><button class="tab-btn" data-type="person">人物</button></div>
+        <div class="subject-type-tabs"><button class="tab-btn active" data-type="all">全部</button><button class="tab-btn" data-type="force">部队/路线</button></div>
         <div class="subjects-grid" id="subjects-grid"></div>
       </section>
 
       <section id="import-section" class="content-section">
         <header class="section-header"><h1>数据导入</h1></header>
         <div class="import-options">
-          <div class="import-card"><h3>从 JSON 文件导入</h3><p>替换当前浏览器内存中的数据。</p><input type="file" id="import-file" accept=".json" hidden><button class="btn btn-secondary" id="select-json-btn" type="button">选择 JSON</button></div>
+          <div class="import-card"><h3>从 JSON 文件导入（仅预览）</h3><p>校验通过后替换当前浏览器内存；发布仍须回到 data_edit 表格。</p><input type="file" id="import-file" accept=".json" hidden><button class="btn btn-secondary" id="select-json-btn" type="button">选择 JSON</button></div>
           <div class="import-card"><h3>从 Excel/CSV 粘贴事件</h3><p>格式：日期,主体ID,类型,标题,地点,纬度,经度,描述,人物。日期支持 YYYYMMDD。</p><textarea id="import-textarea" placeholder="19350115,red_first,会议,遵义会议召开,贵州遵义,27.70,106.93,……,毛泽东;周恩来"></textarea><div class="import-certainty"><label for="import-certainty">证据等级</label><select id="import-certainty"><option value="low" selected>low · 待证线索</option><option value="medium">medium · 一手见闻</option><option value="high">high · 需权威来源</option></select><small class="field-hint">默认 low；high 需权威来源支撑。</small></div><button class="btn btn-secondary" id="import-paste-btn">导入粘贴内容</button></div>
         </div>
       </section>
@@ -55,8 +55,9 @@
       <section id="export-section" class="content-section">
         <header class="section-header"><h1>数据导出</h1></header>
         <div class="export-options">
-          <div class="export-card"><h3>导出 JSON</h3><p>用于替换 <code>data/long_march_events.json</code>。</p><button class="btn btn-primary" id="export-json-btn">下载 JSON</button></div>
-          <div class="export-card"><h3>导出 CSV</h3><p>用于人工审查和继续整理。</p><button class="btn btn-primary" id="export-csv-btn">下载 CSV</button></div>
+          <div class="export-card"><h3>导出事件 CSV</h3><p>生成 <code>data_edit/events.csv</code> 兼容格式（推荐）。</p><button class="btn btn-primary" id="export-csv-btn">下载 events.csv</button></div>
+          <div class="export-card"><h3>导出主体 CSV</h3><p>生成 <code>data_edit/subjects.csv</code> 兼容格式。</p><button class="btn btn-primary" id="export-subjects-csv-btn">下载 subjects.csv</button></div>
+          <div class="export-card"><h3>导出发布 JSON</h3><p>仅供预览/比对，<b>不要</b>直接替换 <code>data/long_march_events.json</code>。</p><button class="btn btn-secondary" id="export-json-btn">下载 JSON</button></div>
         </div>
       </section>
     </main>
@@ -91,7 +92,7 @@
       <div class="modal-body">
         <form id="subject-form">
           <input type="hidden" id="subject-original-id">
-          <div class="form-row"><div class="form-group"><label>主体ID *</label><input type="text" id="subject-id" placeholder="red_first" required></div><div class="form-group"><label>类型 *</label><select id="subject-type"><option value="force">部队/路线</option><option value="person">人物</option></select></div></div>
+          <div class="form-row"><div class="form-group"><label>主体ID *</label><input type="text" id="subject-id" placeholder="red_first" required></div><div class="form-group"><label>类型 *</label><select id="subject-type"><option value="force">部队/路线</option></select></div></div>
           <div class="form-row"><div class="form-group"><label>名称 *</label><input type="text" id="subject-name" required></div><div class="form-group"><label>简称</label><input type="text" id="subject-short-name"></div></div>
           <div class="form-row"><div class="form-group"><label>颜色</label><input type="color" id="subject-color" value="#d73027"></div><div class="form-group"><label>排序</label><input type="number" id="subject-sort" value="99"></div></div>
           <div class="form-group"><label>主要人物 / 说明</label><input type="text" id="subject-leader"></div>

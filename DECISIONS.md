@@ -42,6 +42,38 @@ Map coordinates, route interpolation and pursuit/blockade layers are visualizati
 
 Git is canonical. AGENTS/HANDOFF/STATUS/DECISIONS summarize state but do not override the data tables or evidence fields.
 
+## Source typing is fail-closed
+
+`tools/schema.py` owns the enums shared by the builder and the gate. `sourceType`
+must be an explicit known value; blank or misspelled values never default to
+`authoritative`. Only `sourceType=authoritative` can support `certainty=high`,
+for events, persons, exhibits and artifacts alike (workflow notes are exempt
+because they describe the project's own process, not a historical claim).
+`enabled` is also fail-closed: unknown tokens are an error, not "true".
+
+## Generated artifacts vs hand edits
+
+`data/long_march_events.json`, `data/variant_groups.json`,
+`data/references.json` and `REFERENCES.md` are generated. `check_project.py`
+verifies all four can be reproduced from `data_edit/*.csv`; CI runs only the
+check, so a stale derivative now fails instead of drifting quietly.
+`admin/index.html` is a preview/editor: its canonical output is
+`data_edit`-compatible `events.csv` / `subjects.csv`, never a JSON replacement.
+
+## One English map source
+
+`index-en.html` is a thin entry that redirects to `map.html?lang=en`.
+The English map markup lives once, in `map.html`; duplicating a second page
+silently lost the force-panel collapse and the memorial-sites layer, so the
+browser gate now asserts both nodes exist on the EN rendering.
+
+## Network freshness
+
+Publication data is fetched with `cache: 'no-cache'` (ETag revalidation) rather
+than a `?v=timestamp` + `no-store` pair. This keeps content fresh without
+re-downloading the 1.2 MB dataset on every visit; baked query strings return
+only if a specific deployment truly needs cache busting.
+
 ## Identity
 
 Repository-facing identity is **CochraneK**.
