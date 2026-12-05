@@ -452,3 +452,18 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **工具卫生**：.gitignore 新增 .dsh-memory/（dsh-memory 插件的工作区记忆目录，不进项目 git）。
 - **验收**：pipeline.py 全绿；browser_gate.py --no-lighthouse 连续多次 BROWSER GATE OK（5 页 / axe 全 WCAG / 视觉 diff / URL 后退 / 移动端 / 性能预算）；events=550 / sources=135 / persons=150 / low=40 / gazetteer=384 不变。
 - **遗留（需史料/用户拍板）**：高德瓦片中文地名、导航刻意中文入口是否清；hallmark 具体含义（用户提及但未明确，暂按当前可发布品质处理）；40 条 low 定点核实、Lighthouse CI 实测仍属 ROADMAP P3。
+
+---
+
+## 2026-12-06 全量审核整改（v46）
+
+按一次全项目代码审核，修复“数据门禁 / 前端正确性 / 后台路径 / 英文入口 / 性能 / 文档”六类问题；史实口径与内容不变：
+
+- **门禁 fail-closed**：新增 `tools/schema.py` 统一枚举。`sourceType` 空白或未知**不再默认 authoritative**，`enabled` 未知值报错，重复事件从 WARN 改为 ERROR，自动 id 按规范化日期生成（`1935-1-5` 与 `19350105` 同 id）。`certainty=high` 校验扩到 events/persons/exhibits/artifacts 四张表；artifacts 的 `workflow` 说明描述项目流程，豁免证据徽章。
+- **派生数据纳入 CI**：`check_project.py` 现在重算 `data/references.json`、`REFERENCES.md`、`data/variant_groups.json` 并逐字比对；`build_cited_details.py` / `build_references_md.py` 暴露纯函数，便于校验。CI 只跑 check 不再让派生文件无限期过期。
+- **文件/语法检查**：必需文件与 `node --check` 补齐 `js/shell.js`、`js/scroll.js`、`css/shell.css`、`css/scroll.css`；归档的 `js/immersive.js` 不再列为“必需”（仍保留并做语法检查）。review ledger 明确标注 local-only（`research_private/` 被 gitignore，CI 无台账）。
+- **前端正确性**：museum 日期改用本地解析（UTC 负时区不再整体早一天）；数据来源链接只接受 `http(s)`；搜索防抖改用 `replaceState`；时间轴 `aria-live` 移出会被 `innerHTML` 覆盖的容器；空筛选显示空状态并清空图层/统计（不再静默回退全量）；URL 同步清理定时器；`?lang=en` 一等支持；数据请求改为 `cache:'no-cache'` 重验证（304）而不是每次重下 1.2MB。
+- **英文入口收敛**：`index-en.html` 从 162 行重复页改成落到 `map.html?lang=en` 的薄入口，中文/英文共用一份标记；`browser_gate` 新增折叠按钮、纪念图层、filter 后 `aria-live`、英文入口落点四类探针。
+- **后台**：导出改为 `data_edit` 兼容的 `events.csv` / `subjects.csv`；JSON 导出明确为预览、不替换生成文件；导入/表单校验主体存在性与经纬度范围；去掉已禁止的 person 主体类型。
+- **内容/文档**：长卷名字墙“何捷生 → 贺捷生”；README 的 3D 展厅段落改为长征长卷；`docs/architecture.md` 数据流修正（admin 读 JSON、长卷不读数据）；PROVENANCE 手写计数改为可复现表述；`.dsh-master/` 加入 `.gitignore`。
+- **验收**：`check_project.py` 全绿（subjects=12 / sources=135 / events=550 / persons=150 / gazetteer=384；四表 certainty=high 共 288 条均有权威来源）；`unittest` 8/8；`browser_gate.py --no-lighthouse` 5 页 OK（axe 全 WCAG / 视觉 diff / URL 后退 / 移动端 / 新增探针）。

@@ -25,7 +25,7 @@
   }
 
   function fetchData() {
-    return fetch(DATA_URL + '?v=' + Date.now(), { cache: 'no-store' })
+    return fetch(DATA_URL, { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
 

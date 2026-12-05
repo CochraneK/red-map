@@ -23,7 +23,7 @@ data_edit/museum_halls.csv  # 数字博物馆展厅层级
 data_edit/exhibits.csv      # 展板
 data_edit/artifacts.csv     # 档案、物件、纪念设施类展品
 data_edit/visual_assets.csv # 线上图片 URL、来源页、署名和许可说明
-data_edit/sources.csv     # 资料来源，仅用于审校，前台不显示
+data_edit/sources.csv     # 来源登记；事件卡与博物馆档案页会展示来源标题/链接
 data_edit/metadata.csv    # 项目标题、时间范围
 ```
 

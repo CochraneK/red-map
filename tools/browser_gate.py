@@ -29,6 +29,8 @@ PAGES = [
     ("explore", "explore.html", 1440, 900),
     ("map", "map.html", 1440, 900),
     ("immersive", "museum-immersive.html", 1440, 900),
+    # index-en.html is a thin entry that must land on map.html?lang=en;
+    # one map markup source, so the English page cannot drift again.
     ("en", "index-en.html", 1440, 900),
 ]
 # 完整 axe WCAG 规则（不指定 runOnly = 全部规则）
@@ -62,13 +64,13 @@ def dismiss_loading(page):
 
 
 def wait_map_ready(page):
-    """等地图数据 + Leaflet 就绪（CDN 偶发慢/失败）。"""
+    """等地图数据 + Leaflet 就绪（本地 vendor 文件；超时时重载一次）。"""
     try:
         page.wait_for_function(
             "() => typeof L !== 'undefined' && document.getElementById('timeline-slider') && Number(document.getElementById('timeline-slider').max)>0",
             timeout=20000)
     except Exception:
-        # CDN 偶发失败：reload 一次再等
+        # 首次加载偶发失败：reload 一次再等
         try:
             page.reload(wait_until="domcontentloaded", timeout=20000)
             page.wait_for_function(
@@ -108,23 +110,26 @@ def compare_screenshot(current_path, baseline_path, masks, name):
         cur.paste((0, 0, 0), box)
         base.paste((0, 0, 0), box)
     diff = ImageChops.difference(cur, base)
-    bbox = diff.getbbox()
-    if bbox is None:
+    if diff.getbbox() is None:
         return 0.0
-    # 统计非零像素比例
-    pixels = list(diff.convert("L").getdata())
-    changed = sum(1 for v in pixels if v > 12)
-    return changed / len(pixels)
+    # histogram 比 list(getdata()) 省一个数量级的内存
+    hist = diff.convert("L").histogram()
+    changed = sum(hist[13:])  # 灰度 > 12
+    return changed / (cur.width * cur.height)
 
 
 def run_lighthouse(base_url):
     """可选 Lighthouse 预算检查；缺依赖返回 None。"""
-    if not shutil.which("npx"):
+    npx = shutil.which("npx")
+    if not npx:
         return None
     try:
         out = ROOT / "research_private" / "lighthouse_report.json"
+        # research_private 被 gitignore，CI 新 checkout 里不存在，Lighthouse 不会自动建父目录
+        out.parent.mkdir(parents=True, exist_ok=True)
+        # 传 shutil.which 解析出的路径：Windows 上裸 "npx" 是 .CMD shim，CreateProcess 无法直接启动
         r = subprocess.run(
-            ["npx", "--yes", "lighthouse@11.7.1", f"{base_url}/museum.html",
+            [npx, "--yes", "lighthouse@11.7.1", f"{base_url}/museum.html",
              "--quiet", "--chrome-flags=--headless --no-sandbox",
              "--only-categories=performance,accessibility",
              f"--output=json", f"--output-path={out}"],
@@ -153,9 +158,9 @@ def run(update=False, no_lighthouse=False):
         edge = os.environ.get("BROWSER_GATE_EDGE") or r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
         if os.path.exists(edge):
             launch_kwargs["executable_path"] = edge
-        MAP_PAGES = {"map", "en", "museum"}  # 依赖 CDN Leaflet（museum 含地图 iframe）
+        MAP_PAGES = {"map", "en", "museum"}  # Leaflet 已本地化；museum 含地图 iframe
         browser = p.chromium.launch(**launch_kwargs)
-        # CDN 探活（Leaflet）：不可达时地图页运行时错误只 WARN 不判失败
+        # Leaflet 运行时探活（vendor 本地文件，失败说明页面脚本真的坏了）
         cdn_ok = True
         try:
             probe = browser.new_page()
@@ -164,7 +169,7 @@ def run(update=False, no_lighthouse=False):
             probe.close()
         except Exception:
             cdn_ok = False
-            warnings.append("CDN Leaflet 不可达：地图页 L 相关运行时错误与 URL/诗句/移动端断言跳过（网络问题）")
+            warnings.append("Leaflet 运行时不可用（vendor 本地文件未执行）：地图页 L 相关断言跳过")
         for name, path, width, height in PAGES:
             page = browser.new_page(viewport={"width": width, "height": height})
             errors = []
@@ -190,6 +195,15 @@ def run(update=False, no_lighthouse=False):
                 failures.append(f"{name}: 公开页面出现 admin 入口")
             if not page.locator(".skip-link").count():
                 failures.append(f"{name}: 缺少跳过链接")
+            if name in ("map", "en"):
+                # 这些节点是“英文页复制漂移”事故的直接探针
+                for selector in ("#force-panel-collapse", "#memorial-toggle", "#timeline-progress"):
+                    if not page.locator(selector).count():
+                        failures.append(f"{name}: 缺少 {selector}")
+                if name == "en" and "lang=en" not in page.url:
+                    failures.append("en: index-en.html 未落向 map.html?lang=en")
+                if not page.locator(".leaflet-tile-loaded").count():
+                    warnings.append(f"{name}: 底图瓦片未加载（网络/瓦片端点）；请人工确认不是空白地图")
             # 截图回归：先存当前，再与基线比对
             current = BASELINES / f"{name}.current.png"
             page.screenshot(path=str(current))
@@ -206,7 +220,7 @@ def run(update=False, no_lighthouse=False):
             current.unlink(missing_ok=True)
             page.close()
             import time as _t; _t.sleep(0.5)
-        # 地图交互断言：逐页检查 Leaflet 是否可用，不可用则 WARN 跳过（测的是 CDN，不是我们的代码）
+        # 地图交互断言：先确认 Leaflet 已执行；不可用时 WARN 跳过页面交互而非误判代码
         def leaflet_ready(pg):
             try:
                 return pg.evaluate("() => typeof L !== 'undefined'")
@@ -217,10 +231,23 @@ def run(update=False, no_lighthouse=False):
         page.goto(f"{base_url}/map.html", wait_until="domcontentloaded")
         wait_map_ready(page)
         if not leaflet_ready(page):
-            warnings.append("map: CDN Leaflet 不可用，URL/后退/诗句断言跳过（网络问题）")
+            warnings.append("map: Leaflet 运行时不可用，URL/后退/诗句断言跳过")
         else:
             if "?" in page.url:
                 failures.append("map: 首屏不应写 URL 状态")
+            # 过滤后 aria-live 播报节点不能被 updateTimelineLabels 清掉
+            page.locator('[data-evidence="high"]').click()
+            page.wait_for_timeout(300)
+            if not page.locator("#timeline-progress").count():
+                failures.append("map: 证据筛选后 aria-live 时间轴播报节点消失")
+            # 桌面路线面板折叠
+            page.locator("#force-panel-collapse").click()
+            page.wait_for_timeout(200)
+            if "folded" not in (page.locator("#force-panel").get_attribute("class") or ""):
+                failures.append("map: 路线面板折叠按钮无效")
+            page.locator("#force-panel-collapse").click()
+            page.locator('[data-evidence="verified"]').click()
+            page.wait_for_timeout(200)
             page.locator("#prev-btn").click()
             try:
                 page.wait_for_function("() => location.search.includes('event=')", timeout=8000)
@@ -243,14 +270,23 @@ def run(update=False, no_lighthouse=False):
                 if not page.locator(".poem-card").count():
                     failures.append("map: 诗句卡未渲染")
             else:
-                warnings.append("map: deep-link 页 CDN 不可用，诗句断言跳过")
+                warnings.append("map: deep-link 页 Leaflet 运行时不可用，诗句断言跳过")
+            # 只带 scope/evidence、不带 event 的分享 URL 也必须真正重建可见集
+            page.goto(f"{base_url}/map.html?scope=all&evidence=all", wait_until="domcontentloaded")
+            wait_map_ready(page)
+            if leaflet_ready(page):
+                sizes = page.evaluate(
+                    "() => window.marchMap ? ({visible: window.marchMap.sortedEvents().length, all: window.marchMap.allEvents().length, scope: window.marchMap.scopeMode()}) : null"
+                )
+                if not sizes or sizes.get("scope") != "all" or sizes.get("visible") != sizes.get("all"):
+                    failures.append(f"map: ?scope=all&evidence=all 未重建可见事件集：{sizes}")
         page.close()
         # 移动端
         mobile = browser.new_page(viewport={"width": 390, "height": 844})
         mobile.goto(f"{base_url}/map.html", wait_until="domcontentloaded")
         wait_map_ready(mobile)
         if not leaflet_ready(mobile):
-            warnings.append("map-mobile: CDN Leaflet 不可用，抽屉断言跳过")
+            warnings.append("map-mobile: Leaflet 运行时不可用，抽屉断言跳过")
         else:
             mobile.locator("#event-panel-toggle").click()
             mobile.wait_for_timeout(600)

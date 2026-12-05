@@ -48,8 +48,9 @@ initNewLongmarchImageFallback();
 async function initMuseum() {
   try {
     const [res, refRes] = await Promise.all([
-      fetch(`${DATA_URL}?v=${Date.now()}`, { cache: 'no-store' }),
-      fetch(`${REFERENCES_URL}?v=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
+      // 1.2MB payload: revalidate via ETag instead of forcing a full download.
+      fetch(DATA_URL, { cache: 'no-cache' }),
+      fetch(REFERENCES_URL, { cache: 'no-cache' }).catch(() => null),
     ]);
     if (!res.ok) throw new Error(`数据加载失败：${res.status}`);
     museumData = await res.json();
@@ -173,7 +174,6 @@ function renderModuleCatalog() {
     scheduleSourceHistorySync();
   };
   renderEvidenceFilter();
-  renderCertaintyLegend();
   renderTopicFilter();
   renderCertaintyLegend();
   renderCatalogContent();
@@ -646,7 +646,11 @@ function variantPanelHtml(groupKey) {
     const ev = (museumData.events || []).find(e => e.id === v.eventId);
     const srcs = (v.sourceIds || []).map(s => {
       const src = (museumData.sources || []).find(x => x.id === s);
-      return src ? `<a href="${escapeAttr(src.url || '#')}" target="_blank" rel="noopener">${escapeHTML(src.title || s)}</a>` : escapeHTML(s);
+      if (!src) return escapeHTML(s);
+      const href = safeHref(src.url);
+      return href
+        ? `<a href="${escapeAttr(href)}" target="_blank" rel="noopener">${escapeHTML(src.title || s)}</a>`
+        : `<span>${escapeHTML(src.title || s)}</span>`;
     }).join(' · ');
     return `<li class="variant-item">
       <div class="variant-head">${evidenceBadge(v.certainty)}<strong>${escapeHTML(v.label)}</strong></div>
@@ -754,14 +758,18 @@ function clearSourceFilter() {
 let sourceHistoryTimer = null;
 function scheduleSourceHistorySync() {
   window.clearTimeout(sourceHistoryTimer);
-  sourceHistoryTimer = window.setTimeout(updateSourceUrl, 350);
+  // Typing is not a navigation: replaceState, otherwise every pause in the
+  // search box adds a history entry and Back steps through keystrokes.
+  sourceHistoryTimer = window.setTimeout(() => updateSourceUrl(true), 350);
 }
 
-function updateSourceUrl() {
+function updateSourceUrl(replace = false) {
   const url = new URL(window.location.href);
   if (catalogModule === 'events' && catalogSourceId) url.searchParams.set('source', catalogSourceId);
   else url.searchParams.delete('source');
-  if (url.href !== window.location.href) window.history.pushState({ source: catalogSourceId }, '', url.href);
+  if (url.href === window.location.href) return;
+  const method = replace ? 'replaceState' : 'pushState';
+  window.history[method]({ source: catalogSourceId }, '', url.href);
 }
 
 function handlePopState() {
@@ -871,7 +879,12 @@ function renderPersonDetail() {
     </div>
     <div class="person-meta-grid">${meta.map(([label, value]) => `<div><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`).join('')}</div>
     <div class="tag-row">${(person.themeTags || []).map(tag => `<span>${escapeHTML(tag)}</span>`).join('')}</div>
-    ${sourceItems.length ? `<div class="person-source-list"><h4>资料来源</h4>${sourceItems.map(source => `<a href="${escapeAttr(source.url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.title)}</a>`).join('')}</div>` : ''}
+    ${sourceItems.length ? `<div class="person-source-list"><h4>资料来源</h4>${sourceItems.map(source => {
+      const href = safeHref(source.url);
+      return href
+        ? `<a href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.title)}</a>`
+        : `<span>${escapeHTML(source.title)}</span>`;
+    }).join('')}</div>` : ''}
     <div class="timeline">${links.map(item => timelineItem(item.event, item.rel)).join('')}</div>`;
 }
 
@@ -941,11 +954,16 @@ function renderArchive() {
   renderReferenceList();
   const box = document.getElementById('archive-grid');
   if (!box) return;
-  box.innerHTML = museumData.museum.artifacts.map(artifact => `<article class="archive-tile">
+  box.innerHTML = museumData.museum.artifacts.map(artifact => {
+    // Workflow notes describe the project's own process, not a historical
+    // claim; showing an evidence badge there would misread as "verified fact".
+    const isWorkflow = String(artifact.artifactType || '').toLowerCase() === 'workflow';
+    return `<article class="archive-tile">
     <h3>${escapeHTML(localized(artifact, 'titleEn', 'title'))}</h3>
     <p>${escapeHTML(localized(artifact, 'summaryEn', 'summary'))}</p>
-    <div class="tile-meta"><span>${escapeHTML(artifact.artifactType || 'archive')}</span>${evidenceBadge(artifact.certainty || 'medium')}</div>
-  </article>`).join('');
+    <div class="tile-meta"><span>${escapeHTML(artifact.artifactType || 'archive')}</span>${isWorkflow ? '' : evidenceBadge(artifact.certainty || 'medium')}</div>
+  </article>`;
+  }).join('');
 }
 
 function renderArchiveSummary() {
@@ -1260,8 +1278,16 @@ function jumpToPerson(personId) {
   bindImageFallbacks();
   document.getElementById('persons')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+/* Date-only ISO strings (`1935-01-15`) are parsed as UTC by `new Date()`;
+   read the components back in local time instead, or UTC-negative users see
+   every museum date one day early. */
+function parseISODate(value) {
+  const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Date(value || 0);
+}
 function compareEvents(a, b) {
-  return new Date(a?.date || 0) - new Date(b?.date || 0) || Number(a?.sequence || 0) - Number(b?.sequence || 0);
+  return parseISODate(a?.date) - parseISODate(b?.date) || Number(a?.sequence || 0) - Number(b?.sequence || 0);
 }
 function dateRange(events) {
   if (!events?.length) return '';
@@ -1281,8 +1307,14 @@ function normalizeCatalogQuery(value) {
   return String(value || '').toLocaleLowerCase('zh-CN').replace(/\s+/g, '');
 }
 function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
-function formatDate(dateStr) { const d = new Date(dateStr); return Number.isNaN(d.getTime()) ? dateStr : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function formatDate(dateStr) { const d = parseISODate(dateStr); return Number.isNaN(d.getTime()) ? dateStr : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function formatNumber(value) { return Number(value || 0).toLocaleString('zh-CN'); }
 function cssUrl(value) { return String(value ?? '').replaceAll('\\', '\\\\').replaceAll('"', '\\"'); }
 function escapeHTML(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
 function escapeAttr(value) { return escapeHTML(value).replaceAll('`','&#096;'); }
+/* sources.csv is partly machine-populated; never let a scraped value become a
+   `javascript:` href. Non-http(s) values degrade to plain text at call sites. */
+function safeHref(value) {
+  const raw = String(value || '').trim();
+  return /^https?:\/\//i.test(raw) ? raw : '';
+}

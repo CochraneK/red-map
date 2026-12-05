@@ -79,7 +79,7 @@ async function init() {
   if (motionReduced) { showStaticFallback('已开启「减弱动效」。关闭顶部开关后刷新可进入三维展厅。'); return; }
   document.addEventListener('redmap:motionchange', onMotionChange);
   try {
-    const res = await fetch(`${DATA_URL}?v=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(DATA_URL, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`数据加载失败：${res.status}`);
     data = await res.json();
     const heroCopy = document.getElementById('immersive-hero-copy');

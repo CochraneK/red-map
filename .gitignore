@@ -7,3 +7,6 @@ tools/__pycache__/
 .playwright-cli/
 .workbuddy/
 .dsh-memory/
+
+# dsh (local agent) workspace
+.dsh-master/
