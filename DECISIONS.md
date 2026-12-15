@@ -89,3 +89,11 @@ The browser editor never rewrites `data_edit/*.csv` from the published JSON alon
 ## Gate strictness (v47)
 
 `browser_gate.py` treats missing Leaflet/Pillow/baselines and load-mask timeouts as failures; map screenshot masks cover only the map body so navigation/panels/timeline are compared. The admin round-trip check runs against the real `data_edit` CSV. Lighthouse is optional locally when `npx` is unavailable (warning only), but CI installs and runs it.
+
+## Variant groups require complete linkage (v48)
+
+A variant group means "same event, different sources/certainties". `build_variant_groups.py` must not merge by transitive chaining or only look at the last group. Every pair of variants in a group must have similarity ≥0.30; if an existing group violates this, remove the variant whose removal preserves the most certainty kinds rather than re-clustering unrelated groups. v48 changed only one group (1935-06-12 达维会师): the song-creation event is no longer presented as a variant of the meeting; the event itself remains published. Do not change published variant groups without reviewing the generated diff.
+
+## No silent map drops / no CI baseline overwrite (v48)
+
+`prepareData` in `js/app.js` must fail loudly with details when published events contain missing fields, unknown `forceId`, or duplicate IDs/keys; silently filtering would falsify counts. `browser_gate.py --update` is forbidden when `CI` is set; baseline refreshes are a reviewed local action.

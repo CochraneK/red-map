@@ -57,3 +57,7 @@ CI checks that private research directories have not accidentally become tracked
 ## Citation usage counts (v47)
 
 `usageCount` in `data_edit/sources.csv`, `data/long_march_events.json` and `data/references.json` is derived from event/person `sourceIds`. v47 normalized tokenization to trim whitespace and split on `;；,，|｜`, updating 25 source counts (total citations 772 → 841). No source title, publisher, URL, `sourceType`, `accessed` date, event, person, coordinate or certainty value changed in that regeneration. `accessedDate` in `data/references.json` is the latest recorded source access date, not the generation date.
+
+## Variant-group provenance (v48)
+
+`data/variant_groups.json` is a derived presentation grouping, not a new source or evidence level. v48 enforced pairwise similarity ≥0.30 (complete linkage) and removed one cross-event variant from the 1935-06-12 达维会师 group; the event `rf_19350612_liangda_zhuli_song` remains published with its original sources and `certainty=high`, and all other 14 groups are unchanged.

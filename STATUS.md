@@ -481,3 +481,14 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **前端边界**：museum 的 `?force=` 深链与“相关事件”按钮会重置来源/证据/主题筛选，`popstate` 同步复位；地图 `#event=` 在目标暂不在当前集合时触发重建，`markerStatus` 不再假定集合非空。
 - **验收**：`python tools/pipeline.py` 五步全绿；`check_project.py` 全绿（subjects=12 / sources=135 / events=550 / persons=150 / gazetteer=384；四表 certainty=high 288 条均满足来源约束）；`unittest` **15/15**；`browser_gate.py` 5 页 OK（axe 全 WCAG / 视觉 diff / URL 后退 / 移动端 / 后台往返）；本机无 `npx`/Lighthouse，性能预算项跳过，由 CI 环境覆盖。
 - **未决/边界**：`build_variant_groups.py` 的保守成组仍可能传递合并，本轮未改以免改变已发布口径差异组，需单独用数据快照评估；`tools/archive/` 历史脚本与 vendor 第三方库不在本轮功能审查范围；史料事实与来源优先级未改动。
+
+---
+
+## 2026-12-16 全量收口（v48，处理 v47 遗留项）
+
+- **口径差异组完全连接约束**：`tools/build_variant_groups.py` 不再只匹配“最后一个组”，并新增组内成对相似度 ≥0.30 校验；为避免重排所有组，不重跑聚类，只从违例组中剔除破坏成对约束的变体（优先保留证据等级种类最多的成员）。重新生成 `data/variant_groups.json` 后 **15 组总数不变，14 组逐字不变**；仅 `1935-06-12` 达维会师组移除“陆定一创作《两大主力会合歌》”这一跨事件变体（3→2 个变体），该事件本身仍保留在发布事件表中。所有组内成对相似度现已 ≥0.30，且无重复成员。
+- **地图数据 fail-closed**：`js/app.js::prepareData` 不再静默过滤无效/重复事件；发现缺失字段、未知 `forceId` 或重复键时向控制台列出明细并抛出明确错误，避免界面少算却照常显示。
+- **门禁补强**：`tools/browser_gate.py` 在 `CI` 环境拒绝 `--update`，防止 CI 误覆盖视觉基线；`tools/check_project.py::check_gazetteer_integrity` 显式断言所有启用事件的 `locationName` 均出现在 `gazetteer.csv`。
+- **回归测试**：新增传递链不合并、浏览器门禁 CI 保护 2 项测试，`unittest` **17/17** 通过。
+- **验收**：`python tools/pipeline.py` 五步全绿（events=550 / subjects=12 / sources=135 / gazetteer=384 / variant_groups=15）；`browser_gate.py` 5 页通过。Lighthouse 本地仍不可用：尝试解析本机 `npx` 被系统安全策略拦截（`wsl.exe` 黑名单），未绕过、未重试；该项继续由 CI 环境执行。
+- **仍属数据/内容边界**：剩余 40 条 `low` 线索、敌军/烈士设施坐标精校、OCR 地方志补采需要史料来源，不在无来源情况下改动；`tools/archive/` 历史一次性脚本与 vendor 库未作功能审查。

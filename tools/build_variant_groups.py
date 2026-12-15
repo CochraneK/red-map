@@ -148,6 +148,7 @@ def label_for(ev: dict, source_titles: dict) -> str:
 def build(src: Path = None, out_path: Path = None):
     data = json.loads((src or DATA).read_text(encoding="utf-8"))
     events = data["events"]
+    event_by_id = {e.get("id"): e for e in events if e.get("id")}
     source_titles = {s.get("id"): (s.get("title") or "") for s in data.get("sources", [])}
 
     # 只保留有 location 与日期的
@@ -185,9 +186,16 @@ def build(src: Path = None, out_path: Path = None):
                 if sim < 0.30:
                     continue
                 seen_pairs.add(pair)
-                # 成组
-                grp = groups[-1] if (groups and groups[-1]["date"] == date and
-                                     any(v["eventId"] in pair for v in groups[-1]["variants"])) else None
+                # 成组：必须匹配本日期/部队中已有成员的组，不能只看最后一个组
+                candidates = [
+                    g for g in groups
+                    if g["date"] == date and g["forceId"] == force
+                    and any(v["eventId"] in pair for v in g["variants"])
+                ]
+                if len(candidates) > 1:
+                    # 两端已分属不同组时跳过，避免同一事件在多个组重复出现
+                    continue
+                grp = candidates[0] if candidates else None
                 if grp is None:
                     grp = {"key": f"{date}|{force}|{len(groups)}", "date": date,
                            "forceId": force, "title": a.get("title", ""),
@@ -220,6 +228,26 @@ def build(src: Path = None, out_path: Path = None):
             seen_src.add(sig)
             dedup.append(v)
         g["variants"] = dedup
+        # 完全连接约束：成组不是传递闭包，逐对相似度低于阈值的变体应剔除；
+        # 优先保留能维持最多证据等级种类的成员，不重新聚类以保持其余组稳定。
+        while len(g["variants"]) > 1:
+            worst = None
+            for i in range(len(g["variants"])):
+                for j in range(i + 1, len(g["variants"])):
+                    sim = similarity(event_by_id[g["variants"][i]["eventId"]],
+                                     event_by_id[g["variants"][j]["eventId"]])
+                    if sim < 0.30 and (worst is None or sim < worst[0]):
+                        worst = (sim, i, j)
+            if worst is None:
+                break
+            _, i, j = worst
+
+            def keep_score(remove_index):
+                rest = [v for k, v in enumerate(g["variants"]) if k != remove_index]
+                return (len({v["certainty"] for v in rest}), len(rest),
+                        sum({"high": 3, "medium": 2, "low": 1}.get(v["certainty"], 0) for v in rest))
+
+            g["variants"].pop(i if keep_score(i) >= keep_score(j) else j)
         certs = {v["certainty"] for v in g["variants"]}
         if len(certs) < 2:
             continue

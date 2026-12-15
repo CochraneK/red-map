@@ -188,17 +188,31 @@ function prepareData() {
   marchData.subjects.forEach(s => { if (s.id === 'enemy_kmt' || s.id === 'enemy_japan') s.isEnemy = true; });
   const forceIds = new Set(marchData.subjects.filter(s => s.type === 'force').map(s => s.id));
   const seen = new Set();
+  const dropped = [];
   marchData.events = marchData.events.filter(e => {
-    if (!e || !e.id || !e.date || !e.forceId || !e.location || !Array.isArray(e.location.coordinates)) return false;
-    if (!forceIds.has(e.forceId)) return false;
+    if (!e || !e.id || !e.date || !e.forceId || !e.location || !Array.isArray(e.location.coordinates)) {
+      dropped.push({ id: e?.id || '', reason: '缺少 id/date/forceId/location/coordinates' });
+      return false;
+    }
+    if (!forceIds.has(e.forceId)) {
+      dropped.push({ id: e.id, reason: `未知 forceId：${e.forceId}` });
+      return false;
+    }
     const key = `${e.date}|${e.forceId}|${e.title}|${e.location.name}`;
-    if (seen.has(e.id) || seen.has(key)) return false;
+    if (seen.has(e.id) || seen.has(key)) {
+      dropped.push({ id: e.id, reason: 'id 重复或同日期/主体/标题/地点重复' });
+      return false;
+    }
     seen.add(e.id); seen.add(key);
     e.type = normalizeType(e.type);
     e.layer = e.layer || 'march';
     e.datePrecision = e.datePrecision || 'day';
     return true;
   });
+  if (dropped.length) {
+    console.error('[map] 数据异常，已中止渲染：', dropped);
+    throw new Error(`数据异常：${dropped.length} 条事件无法安全显示（${dropped[0].id || '未知 id'}：${dropped[0].reason}）`);
+  }
   allNormalizedEvents = [...marchData.events].sort((a,b) => new Date(a.date) - new Date(b.date) || Number(a.sequence || 0) - Number(b.sequence || 0) || String(a.id).localeCompare(String(b.id),'zh-CN'));
   activeForces = new Set(marchData.subjects.filter(s => s.type === 'force').map(s => s.id));
   rebuildVisibleEvents(null);

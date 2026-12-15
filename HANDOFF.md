@@ -145,3 +145,11 @@ Do not rely on chat history as project state; update Git before handing off.
 - **Gate changes**: `browser_gate.py` now fails hard on missing Leaflet/Pillow/baseline or load-mask timeout, compares nav/panels/timeline on map screenshots, and round-trips admin exports against the real CSV. Local runs without `npx`/Lighthouse skip only the perf budget with a warning; CI covers it.
 - **Tests**: `python -m unittest discover -s tests -v` now runs 15 rules tests (enabled tokens, date parsing, duplicate-key ordering, source-id normalization, gazetteer enabled filtering, importer dry-run/apply idempotency and rejection). `python tools/pipeline.py` and `browser_gate.py` are green as of this entry.
 - **Deferred**: `build_variant_groups.py` transitive grouping was flagged in review but left unchanged to avoid altering published variant groups without a data-snapshot decision. Legacy `tools/archive/` scripts and vendored libraries were not functionally audited this round; historical facts and source priority were not changed.
+
+## 2026-12-16 update — v48 cleanup of deferred items
+
+- **Variant groups**: `build_variant_groups.py` now searches all same-date/force groups instead of only the last one and enforces pairwise similarity ≥0.30 inside each group. On regeneration 14/15 groups are byte-identical; only the 1935-06-12 达维会师 group drops the cross-event `陆定一创作《两大主力会合歌》` variant (3→2 variants). The event remains published; no event/source/certainty/coordinate changed.
+- **Map validation**: `js/app.js::prepareData` now throws with details instead of silently filtering invalid or duplicate events (unknown `forceId`, missing fields, duplicate id/dedup key).
+- **Gate**: `browser_gate.py --update` is rejected when `CI` is set; `check_gazetteer_integrity` explicitly requires every enabled event `locationName` to exist in `gazetteer.csv`.
+- **Tests/validation**: `unittest` is now 17/17; `python tools/pipeline.py` and `browser_gate.py` (5 pages) are green. Local Lighthouse remains unavailable because `npx` invocation is blocked by the machine's security policy; do not bypass it. CI still runs the Lighthouse step.
+- **Data boundary**: remaining 40 `low` clues, enemy/memorial coordinate precision, and OCR/local gazetteer sourcing require new source material and were intentionally not fabricated.
