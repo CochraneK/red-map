@@ -2,6 +2,7 @@ research_private/
 steam_text_dump/
 .codex-*.png
 test-results/
+tests/baselines/*.current.png
 tools/__pycache__/
 *.pyc
 .playwright-cli/

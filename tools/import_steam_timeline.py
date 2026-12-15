@@ -499,11 +499,11 @@ def selected_event_records(candidates_path: Path, event_rows: list[dict[str, str
             if fingerprint in seen:
                 continue
             seen.add(fingerprint)
-            source_counter[source_file] += 1
 
             event_id = event_id_for(date_text, force_id, locname, action)
             if not include_existing and (event_id in existing_ids or (date_text, force_id, locname) in existing_keys):
                 continue
+            source_counter[source_file] += 1
 
             force_short = FORCE_SHORT[force_id]
             title = f"{force_short}{action}"

@@ -109,6 +109,12 @@ def main():
     if args.apply:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
+        if not queue:
+            out.write_text("", encoding="utf-8")
+            out.with_suffix(".preview.md").write_text(
+                "# 待核候选优先队列（非史实）\n\n> 0 条候选满足入队条件。\n", encoding="utf-8")
+            print(f"wrote empty {out}")
+            return
         if queue:
             with open(out, "w", encoding="utf-8-sig", newline="") as fh:
                 w = csv.DictWriter(fh, fieldnames=list(queue[0].keys()))

@@ -467,3 +467,17 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **后台**：导出改为 `data_edit` 兼容的 `events.csv` / `subjects.csv`；JSON 导出明确为预览、不替换生成文件；导入/表单校验主体存在性与经纬度范围；去掉已禁止的 person 主体类型。
 - **内容/文档**：长卷名字墙“何捷生 → 贺捷生”；README 的 3D 展厅段落改为长征长卷；`docs/architecture.md` 数据流修正（admin 读 JSON、长卷不读数据）；PROVENANCE 手写计数改为可复现表述；`.dsh-master/` 加入 `.gitignore`。
 - **验收**：`check_project.py` 全绿（subjects=12 / sources=135 / events=550 / persons=150 / gazetteer=384；四表 certainty=high 共 288 条均有权威来源）；`unittest` 8/8；`browser_gate.py --no-lighthouse` 5 页 OK（axe 全 WCAG / 视觉 diff / URL 后退 / 移动端 / 新增探针）。
+
+---
+
+## 2026-12-15 全量审核整改与回归补强（v47）
+
+- **统一启用与证据规则**：`tools/schema.py` 提供共享的 `is_enabled` 与 `TRUE_VALUES/FALSE_VALUES`；构建、门禁、地名词典、引用统计、发布 JSON 对 `enabled` 的解释一致，未知值直接报错。`check_source_provenance_policy` 覆盖事件/人物/展板/展品四张表并识别所有 `sourceType=game_text` 来源；`check_non_authoritative_certainty` 校验 `certainty` 枚举。
+- **构建器边界**：空 ID 由警告改为错误；重复事件去重键只在 `sourceIds` 校验通过后登记，避免错误行占用键位导致后续合法行被误报重复；日期只接受 `YYYYMMDD` / `YYYY-M-D`，拒绝夹带多余字符；`--no-strict` 诊断模式不能写入 `data/`。
+- **引用统计与派生文档**：`build_cited_details.src_ids_of` 支持 `;；,，|｜` 分隔并去除首尾空白、去重；重新统计后 **25 个来源**的 `usageCount` 更新（事件/人物引用总次数 772 → 841），事件、人物、坐标、证据等级均未变。`references.json` 的 `accessedDate` 改为来源中最近访问日，不再写运行当天日期。
+- **后台无损导出**：`admin.js` 按 ID 把编辑合并回原表，保留停用记录、额外列、带引号/多行字段；删除事件写 `enabled=FALSE`，原表读取失败或结构不匹配时停止导出。新增严格 CSV 解析、日期合法性、`high` 必须有权威来源、游戏单一来源必须 `low` 等校验；粘贴导入拒绝 `high` 并区分重复计数；编辑事件保留未修改字段。
+- **浏览器门禁收紧**：地图中英文截图仅遮罩地图主体，导航/面板/时间轴参与像素比对；Leaflet 缺失、Pillow 缺失、基线缺失或加载遮罩超时均改为硬失败；后台新增原表往返断言；截图比较改为内存完成，不再写入 `.current.png`。
+- **工具链修复**：`import_sourced_json.py` 重写为写入前全量校验，支持 sources/persons/events/links 四类、保留原表头与停用行、未知列/非法 sourceType 拒绝、按幂等键跳过；`import_steam_timeline` 不再让已存在候选消耗配额；`import_meeting_feedback` 的 `layer`/`certainty` 空值默认与来源类型校验修正；`fetch_public_books` 下载成功后登记 `mark_downloaded`；`review_queue` 空队列会清掉旧产物；`extract_book_candidates` 截断时输出告警。
+- **前端边界**：museum 的 `?force=` 深链与“相关事件”按钮会重置来源/证据/主题筛选，`popstate` 同步复位；地图 `#event=` 在目标暂不在当前集合时触发重建，`markerStatus` 不再假定集合非空。
+- **验收**：`python tools/pipeline.py` 五步全绿；`check_project.py` 全绿（subjects=12 / sources=135 / events=550 / persons=150 / gazetteer=384；四表 certainty=high 288 条均满足来源约束）；`unittest` **15/15**；`browser_gate.py` 5 页 OK（axe 全 WCAG / 视觉 diff / URL 后退 / 移动端 / 后台往返）；本机无 `npx`/Lighthouse，性能预算项跳过，由 CI 环境覆盖。
+- **未决/边界**：`build_variant_groups.py` 的保守成组仍可能传递合并，本轮未改以免改变已发布口径差异组，需单独用数据快照评估；`tools/archive/` 历史脚本与 vendor 第三方库不在本轮功能审查范围；史料事实与来源优先级未改动。

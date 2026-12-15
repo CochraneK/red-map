@@ -101,6 +101,7 @@ def main():
                         txt = ew.fetch_text(b["downloadUrl"], timeout=45)
                         if txt:
                             target.write_text(txt, encoding="utf-8")
+                            idx.mark_downloaded(book, target, ew.sha256_file(target))
                             print(f"   [下载] {target.name} ({len(txt)} chars)")
                         else:
                             print("   [WARN] 下载返回空")

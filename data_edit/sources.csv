@@ -1,36 +1,36 @@
 ﻿id,title,publisher,url,note,sourceType,author,year,pubDate,mediaType,citedDetail,accessed,edition,usageCount
-src_cpc_century,中国共产党一百年大事记（最高检转载版）,最高人民检察院转载新华社/中共中央党史和文献研究院资料,https://www.spp.gov.cn/zdgz/202106/t20210628_522564.shtml,用于中央红军长征开始、湘江战役损失、各路红军战略转移等基础时间线。；与 src_party_chronology_xinhua / src_100years_cpc 为同源官方大事记镜像；与 src_party_chronology_xinhua / src_100years_cpc 为同源官方大事记镜像,authoritative,中共中央党史和文献研究院,2021,,专著,,2026-11-23,,25
-src_zunyi_hunan,党史大事件·1935年：遵义会议等,湖南省工业和信息化厅党史学习资料,https://gxt.hunan.gov.cn/gxt/syzt/dsxxjy/dsydyy/dsdsj/202103/t20210329_15075565.html,用于遵义会议、巧渡金沙江、强渡大渡河、飞夺泸定桥等条目。,authoritative,,2021,2021-03,网页,,2026-11-23,,17
+src_cpc_century,中国共产党一百年大事记（最高检转载版）,最高人民检察院转载新华社/中共中央党史和文献研究院资料,https://www.spp.gov.cn/zdgz/202106/t20210628_522564.shtml,用于中央红军长征开始、湘江战役损失、各路红军战略转移等基础时间线。；与 src_party_chronology_xinhua / src_100years_cpc 为同源官方大事记镜像；与 src_party_chronology_xinhua / src_100years_cpc 为同源官方大事记镜像,authoritative,中共中央党史和文献研究院,2021,,专著,,2026-11-23,,29
+src_zunyi_hunan,党史大事件·1935年：遵义会议等,湖南省工业和信息化厅党史学习资料,https://gxt.hunan.gov.cn/gxt/syzt/dsxxjy/dsydyy/dsdsj/202103/t20210329_15075565.html,用于遵义会议、巧渡金沙江、强渡大渡河、飞夺泸定桥等条目。,authoritative,,2021,2021-03,网页,,2026-11-23,,18
 src_yihai_people,小叶丹：彝海结盟谱写民族团结之歌,中国共产党新闻网/人民网,https://cpc.people.com.cn/n1/2022/0729/c443712-32488716.html,用于刘伯承与小叶丹彝海结盟、民族工作与向导协助。,authoritative,中国共产党新闻网,2022,,网页,,2026-11-23,,3
-src_red2_start_12371,百年瞬间｜中国工农红军红二、六军团开始长征,共产党员网,https://www.12371.cn/2021/11/19/VIDE1637314320431426.shtml,用于红二、六军团从桑植出发、人数约一万七千多人、贺捷生出生18天随军长征。,authoritative,共产党员网,2021,,网页,,2026-11-23,,17
+src_red2_start_12371,百年瞬间｜中国工农红军红二、六军团开始长征,共产党员网,https://www.12371.cn/2021/11/19/VIDE1637314320431426.shtml,用于红二、六军团从桑植出发、人数约一万七千多人、贺捷生出生18天随军长征。,authoritative,共产党员网,2021,,网页,,2026-11-23,,22
 src_jiangtaibao_12371,身边的红色印记：将台堡,共产党员网,https://www.12371.cn/2022/01/07/VIDE1641535681331454.shtml,用于1936年10月22日红一、红二方面军将台堡会师，标志长征胜利结束。,authoritative,共产党员网,2022,,网页,,2026-11-23,,5
-src_jiangtaibao_cppcc,从这里走向胜利——追忆宁夏将台堡红军长征会师,中国政协网,https://www.cppcc.gov.cn/zxww/2021/06/25/ARTI1624583644785160.shtml,用于将台堡会师地点、参加会师部队等。,authoritative,中国政协网,2021,,网页,,2026-11-23,,0
-src_meetings_xinhua,长征中的6次会师,新华网,https://www.xinhuanet.com/politics/2016-10/11/c_1119695332.htm,用于懋功、甘孜、会宁、将台堡等会师关系。,authoritative,新华网,2016,,网页,,2026-11-23,,33
+src_jiangtaibao_cppcc,从这里走向胜利——追忆宁夏将台堡红军长征会师,中国政协网,https://www.cppcc.gov.cn/zxww/2021/06/25/ARTI1624583644785160.shtml,用于将台堡会师地点、参加会师部队等。,authoritative,中国政协网,2021,,网页,,2026-11-23,,2
+src_meetings_xinhua,长征中的6次会师,新华网,https://www.xinhuanet.com/politics/2016-10/11/c_1119695332.htm,用于懋功、甘孜、会宁、将台堡等会师关系。,authoritative,新华网,2016,,网页,,2026-11-23,,39
 src_red25_people,红二十五军：万里长征赤胆忠心,党史学习教育官网/人民网,https://dangshi.people.com.cn/n1/2021/0809/c436975-32185678.html,用于红二十五军出发、宣传抗日救国、转战路线。,authoritative,人民网·党史频道,2021,,网页,,2026-11-23,,9
-src_dushuzhen_people,红二十五军鏖战独树镇,中国共产党新闻网/人民政协报,https://cpc.people.com.cn/n1/2024/1126/c443712-40369199.html,用于1934年11月26日至27日独树镇战斗。,authoritative,中国共产党新闻网,2024,,网页,,2026-11-23,,1
-src_yongping_people,永坪会师：为红军长征找到落脚点,中国共产党新闻网/人民网,https://dangshi.people.com.cn/n1/2021/0714/c436975-32157361.html,用于红二十五军与红二十六、红二十七军会师，合编红十五军团。,authoritative,人民网·党史频道,2021,,网页,,2026-11-23,,6
-src_shaanbei_12371,陕甘革命根据地：伟大长征的落脚点、伟大抗战的出发点,共产党员网,https://www.12371.cn/2021/06/18/ARTI1623971854207634.shtml,用于陕甘革命根据地由刘志丹、谢子长、习仲勋等开拓，并成为长征落脚点。,authoritative,共产党员网,2021,,网页,,2026-11-23,,17
-src_liuzhidan_mva,刘志丹：群众领袖，民族英雄,退役军人事务部,https://www.mva.gov.cn/sy/zt/jdbn/qhxzc/202105/t20210517_47328.html,用于刘志丹开辟陕甘边根据地、1936年4月14日牺牲。,authoritative,退役军人事务部,2021,2021-05,网页,,2026-11-23,,3
+src_dushuzhen_people,红二十五军鏖战独树镇,中国共产党新闻网/人民政协报,https://cpc.people.com.cn/n1/2024/1126/c443712-40369199.html,用于1934年11月26日至27日独树镇战斗。,authoritative,中国共产党新闻网,2024,,网页,,2026-11-23,,3
+src_yongping_people,永坪会师：为红军长征找到落脚点,中国共产党新闻网/人民网,https://dangshi.people.com.cn/n1/2021/0714/c436975-32157361.html,用于红二十五军与红二十六、红二十七军会师，合编红十五军团。,authoritative,人民网·党史频道,2021,,网页,,2026-11-23,,7
+src_shaanbei_12371,陕甘革命根据地：伟大长征的落脚点、伟大抗战的出发点,共产党员网,https://www.12371.cn/2021/06/18/ARTI1623971854207634.shtml,用于陕甘革命根据地由刘志丹、谢子长、习仲勋等开拓，并成为长征落脚点。,authoritative,共产党员网,2021,,网页,,2026-11-23,,23
+src_liuzhidan_mva,刘志丹：群众领袖，民族英雄,退役军人事务部,https://www.mva.gov.cn/sy/zt/jdbn/qhxzc/202105/t20210517_47328.html,用于刘志丹开辟陕甘边根据地、1936年4月14日牺牲。,authoritative,退役军人事务部,2021,2021-05,网页,,2026-11-23,,5
 src_hezizhen_81,贺子珍含泪托孤,中国军网,https://www.81.cn/jwzl/2016-08/24/content_7223651.htm,用于贺子珍长征途中生女并托孤的情节。,authoritative,中国军网,2016,,网页,,2026-11-23,,0
-src_xinhua_25000,二万五千里长征遭质疑？苍茫大地不答应！,新华网,https://www.xinhuanet.com/politics/2016-10/25/c_1119782026.htm,用于中央红军行程二万五千里、红二十五军近万里等里程口径。,authoritative,新华网,2016,,网页,,2026-11-23,,0
-src_xinhua_overall_stats,长征，红旗漫卷西风,新华网,https://www.xinhuanet.com/politics/2021-04/16/c_1127336547.htm,用于长征历时两年、600余次战役战斗、近百条江河、40余座高山等总体口径。,authoritative,新华网,2021,,网页,,2026-11-23,,0
-src_epic_people,伟大的史诗 不朽的丰碑,中国共产党新闻网/人民网,https://cpc.people.com.cn/n1/2021/1022/c441345-32261301.html,用于湘江牺牲、平均三天一次激战、平均300米一名红军牺牲等壮烈叙事。,authoritative,中国共产党新闻网,2021,,网页,,2026-11-23,,15
-src_chenshuxiang_xinhua,绝对忠诚：断肠师长陈树湘的生命倒计时,新华网,https://www.xinhuanet.com/politics/2019-06/30/c_1124690507.htm,用于陈树湘与红三十四师绝命后卫叙事。,authoritative,新华网,2019,,网页,,2026-11-23,,4
+src_xinhua_25000,二万五千里长征遭质疑？苍茫大地不答应！,新华网,https://www.xinhuanet.com/politics/2016-10/25/c_1119782026.htm,用于中央红军行程二万五千里、红二十五军近万里等里程口径。,authoritative,新华网,2016,,网页,,2026-11-23,,1
+src_xinhua_overall_stats,长征，红旗漫卷西风,新华网,https://www.xinhuanet.com/politics/2021-04/16/c_1127336547.htm,用于长征历时两年、600余次战役战斗、近百条江河、40余座高山等总体口径。,authoritative,新华网,2021,,网页,,2026-11-23,,1
+src_epic_people,伟大的史诗 不朽的丰碑,中国共产党新闻网/人民网,https://cpc.people.com.cn/n1/2021/1022/c441345-32261301.html,用于湘江牺牲、平均三天一次激战、平均300米一名红军牺牲等壮烈叙事。,authoritative,中国共产党新闻网,2021,,网页,,2026-11-23,,21
+src_chenshuxiang_xinhua,绝对忠诚：断肠师长陈树湘的生命倒计时,新华网,https://www.xinhuanet.com/politics/2019-06/30/c_1124690507.htm,用于陈树湘与红三十四师绝命后卫叙事。,authoritative,新华网,2019,,网页,,2026-11-23,,5
 src_hezizhen_people,解密：毛泽东长征川南痛失爱女始末,中国共产党新闻网/人民网,https://dangshi.people.com.cn/n/2013/0614/c85037-21844643.html,用于贺子珍长征途中生女并托孤情节。,authoritative,人民网·党史频道,2013,,网页,,2026-11-23,,2
-src_hejiesheng_cppcc,贺捷生：唯有信仰不灭,中国政协网,https://www.cppcc.gov.cn/zxww/2016/01/19/ARTI1453173514705901.shtml,用于贺捷生出生18天随军长征。,authoritative,中国政协网,2016,,网页,,2026-11-23,,2
+src_hejiesheng_cppcc,贺捷生：唯有信仰不灭,中国政协网,https://www.cppcc.gov.cn/zxww/2016/01/19/ARTI1453173514705901.shtml,用于贺捷生出生18天随军长征。,authoritative,中国政协网,2016,,网页,,2026-11-23,,3
 src_longmarch_provinces,红军长征途经多少省,新华社,https://www.xinhuanet.com/politics/2016-09/26/c_1119625593.htm,用于各路红军长征经过省份口径。,authoritative,新华网,2016,,网页,,2026-11-23,,0
-src_party_chronology_xinhua,中国共产党一百年大事记（新华网发布版）,新华社/中共中央党史和文献研究院,https://www.xinhuanet.com/2021-06/28/c_1127603399.htm,用于通道、黎平、遵义等会议与长征条目。；与 src_cpc_century / src_100years_cpc 为同源官方大事记镜像；与 src_cpc_century / src_100years_cpc 为同源官方大事记镜像,authoritative,新华网,2021,,网页,,2026-11-23,,13
+src_party_chronology_xinhua,中国共产党一百年大事记（新华网发布版）,新华社/中共中央党史和文献研究院,https://www.xinhuanet.com/2021-06/28/c_1127603399.htm,用于通道、黎平、遵义等会议与长征条目。；与 src_cpc_century / src_100years_cpc 为同源官方大事记镜像；与 src_cpc_century / src_100years_cpc 为同源官方大事记镜像,authoritative,新华网,2021,,网页,,2026-11-23,,19
 src_dengping_people_2025,邓萍：遵义烽火中的不朽英魂,中国共产党新闻网,https://cpc.people.com.cn/n1/2025/0322/c443712-40444333.html,邓萍、娄山关、遵义战役,authoritative,中国共产党新闻网,2025,,网页,,2026-11-23,,2
-src_wumeng_people_2023,乌蒙山回旋战：集游击战和运动战之大成,中国共产党新闻网/党建网,https://cpc.people.com.cn/BIG5/n1/2023/0615/c443712-40013864.html,红二、六军团乌蒙山回旋战,authoritative,中国共产党新闻网,2023,,网页,,2026-11-23,,6
+src_wumeng_people_2023,乌蒙山回旋战：集游击战和运动战之大成,中国共产党新闻网/党建网,https://cpc.people.com.cn/BIG5/n1/2023/0615/c443712-40013864.html,红二、六军团乌蒙山回旋战,authoritative,中国共产党新闻网,2023,,网页,,2026-11-23,,7
 src_red25_yuanjiagou_people_2026,红二十五军袁家沟口歼敌军,中国共产党新闻网,https://cpc.people.com.cn/n1/2026/0402/c443712-40693754.html,红二十五军袁家沟口战斗,authoritative,中国共产党新闻网,2026,,网页,,2026-11-23,,1
 src_red25_xinhua_2017,红军长征到达陕北的第一支部队：红二十五军,新华网,https://www.xinhuanet.com/politics/2017-08/05/c_1121436475.htm,红二十五军到达永坪并与西北红军会师,authoritative,新华网,2017,,网页,,2026-11-23,,1
-src_red25_base_ujn,鄂豫陕革命根据地——红军长征播撒的革命火种,济南大学党史学习教育资料,https://www.ujn.edu.cn/dsxxjy/info/1005/1476.htm,红二十五军创建鄂豫陕根据地、相关战斗,authoritative,,,,网页,,2026-11-23,,6
+src_red25_base_ujn,鄂豫陕革命根据地——红军长征播撒的革命火种,济南大学党史学习教育资料,https://www.ujn.edu.cn/dsxxjy/info/1005/1476.htm,红二十五军创建鄂豫陕根据地、相关战斗,authoritative,,,,网页,,2026-11-23,,7
 src_redfourth_sichuan,红四方面军曲折复杂的长征历程,四川省地方志工作办公室,https://scdfz.sc.gov.cn/ztzl/hjczzsc/zzyj/content_16665,红四方面军嘉陵江、土门等条目,authoritative,,,,网页,,2026-11-23,,3
 src_stats_xinhua_2016,伟大的长征精神，远超悲情意识,新华网,https://www.xinhuanet.com/politics/2016-09/20/c_129289465.htm,长征损失、总人数等统计口径,authoritative,新华网,2016,,网页,,2026-11-23,,1
-src_stats_people_2021,震古烁今的伟大远征,人民网党史频道,https://dangshi.people.cn/n1/2021/0413/c436975-32076293.html,长征出发人数、补充兵力、牺牲损失,authoritative,,2021,,网页,,2026-11-23,,0
+src_stats_people_2021,震古烁今的伟大远征,人民网党史频道,https://dangshi.people.cn/n1/2021/0413/c436975-32076293.html,长征出发人数、补充兵力、牺牲损失,authoritative,,2021,,网页,,2026-11-23,,1
 src_ganzi_12371,大会师阶段(1936.7.1——1936.12.12),共产党员网,https://news.12371.cn/2014/10/14/ARTI1413280686525511.shtml,红二、六军团与红四方面军甘孜会师及北上,authoritative,,2014,,网页,,2026-11-23,,4
-src_qilv_people,从毛泽东诗词感悟长征精神,人民网理论频道,https://theory.people.com.cn/n1/2017/1110/c415240-29639472.html,七律长征涉及五岭、乌蒙、金沙、大渡、岷山等意象,authoritative,,2017,,网页,,2026-11-23,,2
-src_qilv_dangjian_2024,红军不怕远征难——长征诗歌价值初释,党建网,https://www.dangjian.cn/jdcd/2024/10/23/detail_202410237001577.html,七律长征山川意象解读,authoritative,,2024,,网页,,2026-11-23,,0
+src_qilv_people,从毛泽东诗词感悟长征精神,人民网理论频道,https://theory.people.com.cn/n1/2017/1110/c415240-29639472.html,七律长征涉及五岭、乌蒙、金沙、大渡、岷山等意象,authoritative,,2017,,网页,,2026-11-23,,9
+src_qilv_dangjian_2024,红军不怕远征难——长征诗歌价值初释,党建网,https://www.dangjian.cn/jdcd/2024/10/23/detail_202410237001577.html,七律长征山川意象解读,authoritative,,2024,,网页,,2026-11-23,,6
 src_hongchao_people,长征路上牺牲的第一位红军师长——洪超,中国共产党新闻网/人民网,https://cpc.people.com.cn/n1/2021/0820/c443712-32202080.html,用于洪超在长征初期百石战斗中牺牲。,authoritative,中国共产党新闻网,2021,,网页,,2026-11-23,,2
 src_xiezichang_xinhua,谢子长：陕北红军和苏区创建人之一,新华网,https://www.xinhuanet.com/politics/2019-08/12/c_1124865941.htm,用于谢子长与西北根据地、陕北红军线索。,authoritative,新华网,2019,,网页,,2026-11-23,,2
 src_luonanhui_xinhua,喋血长征的青年将军——罗南辉,新华网,https://www.xinhuanet.com/politics/2018-10/13/c_1123553410.htm,用于罗南辉在会师前后相关阻击战牺牲。,authoritative,新华网,2018,,网页,,2026-11-23,,1
@@ -86,7 +86,7 @@ src_nierongzhen_cpc,聂荣臻（中国共产党新闻网）,中国共产党新�
 src_dashiji1934_cpc,中国共产党大事记·1934年,中国共产党新闻网,https://cpc.people.com.cn/GB/64162/64164/4415982.html,湘江战役突破第四道封锁线,authoritative,中国共产党新闻网,,,网页,,2026-11-23,,1
 src_yijianmaoyi_cpc,一件毛衣见初心,中国共产党新闻网,https://cpc.people.com.cn/n1/2024/0313/c443712-40194857.html,攻占施秉黄平,authoritative,中国共产党新闻网,2024,,网页,,2026-11-23,,1
 src_houchang_cpc,重温伟大转折的前夜（猴场会议）,中国共产党新闻网,https://cpc.people.com.cn/n1/2021/0607/c437593-32124397.html,猴场会议,authoritative,中国共产党新闻网,2021,,网页,,2026-11-23,,1
-src_zunyi_cpc,遵义会议,中国共产党新闻网,https://cpc.people.com.cn/GB/33837/2534276.html,遵义会议（人民网老栏目页，页面未标注发布日期，year 留空）,authoritative,中国共产党新闻网,,,网页,,2026-11-23,,0
+src_zunyi_cpc,遵义会议,中国共产党新闻网,https://cpc.people.com.cn/GB/33837/2534276.html,遵义会议（人民网老栏目页，页面未标注发布日期，year 留空）,authoritative,中国共产党新闻网,,,网页,,2026-11-23,,1
 src_dashiji1935_cpc,中国共产党大事记·1935年,中国共产党新闻网,https://cpc.people.com.cn/GB/64162/64164/4415983.html,一二渡赤水（人民网老栏目页，页面未标注发布日期，year 留空）,authoritative,中国共产党新闻网,,,网页,,2026-11-23,,1
 src_zhude_cpc,三军过后尽开颜——记长征中的朱德总司令,中国共产党新闻网,https://cpc.people.com.cn/GB/67481/68751/68760/4839338.html,四渡赤水部署、大渡河（人民网老栏目页，页面未标注发布日期，year 留空）,authoritative,中国共产党新闻网,,,网页,,2026-11-23,,2
 src_changzhenghe_cpc,长征的河,中国共产党新闻网,https://cpc.people.com.cn/n1/2024/1010/c443712-40335745.html,巧渡金沙江,authoritative,中国共产党新闻网,2024,,网页,,2026-11-23,,1
@@ -109,7 +109,7 @@ src_prop_people_juzheng,红军长征记相关报道（人民网）,人民网,htt
 src_prop_people_hongxing,红星照耀中国相关报道（人民网）,人民网,http://media.people.com.cn/BIG5/n1/2016/0705/c40606-28523748.html,斯诺报道,authoritative,人民网,2016,,网页,,2026-11-23,,1
 src_prop_yunnan,薄复礼相关报道（云南网）,云南网,https://llw.yunnan.cn/html/2018-11/02/content_5301316.htm,神灵之手出版,authoritative,,2018,,网页,,2026-11-23,,2
 src_prop_xinhua,范长江与中国的西北角（新华网）,新华网,https://www.xinhuanet.com/politics/2021-09/13/c_1211367910.htm,范长江报道,authoritative,新华网,2021,,网页,,2026-11-23,,2
-src_hongjun_changzhengji,红军长征记（1937年2月编定，1942年11月延安印行）,延安解放出版社（1942内部印行）；刘统整理注释本（生活·读书·新知三联书店）,https://mooc1.chaoxing.com/mooc-ans/ztnodedetailcontroller/visitnodedetail?courseId=223004759&knowledgeId=524772136,中共党史上最早的长征集体回忆录，百余位亲历者亲笔，共135篇（100篇文章+10首歌曲+3个统计表）。底本1937/1942年出版，多数单篇作者已逝世逾50年，底本已进入公有领域；现代整理注释本受保护，本项目仅提取事实要素并注明出处，不转载原文。核心篇目含《随军西行见闻录》（陈云，92KB）、《英勇的西征》（陈云）、《雪山草地行军记》（邓发）、《从甘肃到陕西》（邓发）、《长征大事记》（陆定一，逐日编年）、《红军第一军团长征中经过地点及里程一览表》（总行程18088里）。,book,红军长征记（集体创作，1936年征稿，丁玲、徐特立、成仿吾等编辑）,1937,,专著,《红军长征记·长征大事记》；第133篇；前言篇；第135篇；第51篇；《长征中卫生教育和医疗工作》 等112处,2026-11-23,1942年延安内部印行本,203
+src_hongjun_changzhengji,红军长征记（1937年2月编定，1942年11月延安印行）,延安解放出版社（1942内部印行）；刘统整理注释本（生活·读书·新知三联书店）,https://mooc1.chaoxing.com/mooc-ans/ztnodedetailcontroller/visitnodedetail?courseId=223004759&knowledgeId=524772136,中共党史上最早的长征集体回忆录，百余位亲历者亲笔，共135篇（100篇文章+10首歌曲+3个统计表）。底本1937/1942年出版，多数单篇作者已逝世逾50年，底本已进入公有领域；现代整理注释本受保护，本项目仅提取事实要素并注明出处，不转载原文。核心篇目含《随军西行见闻录》（陈云，92KB）、《英勇的西征》（陈云）、《雪山草地行军记》（邓发）、《从甘肃到陕西》（邓发）、《长征大事记》（陆定一，逐日编年）、《红军第一军团长征中经过地点及里程一览表》（总行程18088里）。,book,红军长征记（集体创作，1936年征稿，丁玲、徐特立、成仿吾等编辑）,1937,,专著,《红军长征记·长征大事记》；第133篇；前言篇；第135篇；第51篇；《长征中卫生教育和医疗工作》 等112处,2026-11-23,1942年延安内部印行本,207
 src_wuqi_battle_people_2019,“切尾巴”战役：长征中的最后一仗（人民网党史频道2019-08-12）,人民网·党史频道（转陕西日报）,http://dangshi.people.com.cn/n1/2019/0812/c85037-31290013.html,,authoritative,,,,,,,,1
 src_lushi_people_2016,红二十五军卢氏突围（人民日报2016-10-09）,人民网·党史频道,http://dangshi.people.com.cn/n1/2016/1009/c85037-28761080.html,,authoritative,,,,,《人民日报》,,,1
 src_red74_people_2023,红七十四师转战豫陕边（中国共产党新闻网2023-12-16）,中国共产党新闻网,http://cpc.people.com.cn/BIG5/n1/2023/1216/c443712-40140217.html,,authoritative,,,,,,,,1
@@ -122,11 +122,11 @@ src_qiri_cpc_2014,纪念全民族抗战爆发77周年讲话摘编（中国共产
 src_women_gansu_2021,甘肃党史之最：妇女独立师与妇女抗日先锋团（甘肃省红色纪念馆2021-12-17）,甘肃省红色纪念馆,http://www.gsds.gov.cn/gsshsjng/gansudangshizhizui/20211217/175951495fe2b72482f.htm,,authoritative,,,,,,,,2
 src_women_gansu_2020,血战河西的女红军（甘肃党史网2020-03-02）,甘肃党史网,http://www.gsds.gov.cn/dangshixuanchuan/longyuanhonggushi/20200302/1516338157a713.htm,,authoritative,,,,,,,,0
 src_bishi_dswxyjy_2016,参加红军长征的外国人（中央党史和文献研究院2016-09-18，新华社稿）,中央党史和文献研究院（dswxyjy.org.cn）,https://www.dswxyjy.org.cn/n1/2016/0918/c244523-28721004.html,,authoritative,,,,,,,,1
-src_bishi_81cn_2026,毕士悌：红军东征中牺牲的唯一外籍将领（中国军网·解放军报）,中国军网（81.cn）,http://www.81.cn/yl_208589/16481805.html,,authoritative,,,,,,,,0
-src_bishi_loc_81cn_2026,不同的国籍，相同的感召（中国军网2026-10-07）,中国军网（81.cn）,http://www.81.cn/yw_208727/16491450.html,,authoritative,,,,,,,,0
+src_bishi_81cn_2026,毕士悌：红军东征中牺牲的唯一外籍将领（中国军网·解放军报）,中国军网（81.cn）,http://www.81.cn/yl_208589/16481805.html,,authoritative,,,,,,,,1
+src_bishi_loc_81cn_2026,不同的国籍，相同的感召（中国军网2026-10-07）,中国军网（81.cn）,http://www.81.cn/yw_208727/16491450.html,,authoritative,,,,,,,,1
 src_changzheng_qiyuan_people_2016,长征缘起：反“围剿”失利陷险境 战略转移图生存（人民网党史频道2016-08-01，转陕西日报）,人民网·党史频道（dangshi.people.com.cn）,http://dangshi.people.com.cn/n1/2016/0801/c85037-28601545.html,,authoritative,,,,,,,,1
 src_liangda_huige_song_people_2019,三军过后尽开颜（人民网党史频道2019-07-27，转光明日报）,人民网·党史频道（dangshi.people.com.cn）,http://dangshi.people.com.cn/n1/2019/0727/c85037-31259398.html,,authoritative,,,,,,,,1
-src_liangda_huige_song_81cn_2023,革命诗词背后的故事丨这首布告诗首次使用“红军万里长征”一词（中国军网2023-05-08）,中国军网（81.cn）,http://www.81.cn/js_208592/16222838.html,,authoritative,,,,,,,,0
+src_liangda_huige_song_81cn_2023,革命诗词背后的故事丨这首布告诗首次使用“红军万里长征”一词（中国军网2023-05-08）,中国军网（81.cn）,http://www.81.cn/js_208592/16222838.html,,authoritative,,,,,,,,1
 src_shaanbei_sxlib_ch5_counter2,《西北革命根据地史》第五章第二节二、粉碎国民党当局的第二次“围剿”,陕西省图书馆·地方资源全文图书（中共陕西省委党史研究室编，陕西人民出版社2014）,https://www.sxlib.org.cn/dfzy/jzk/qwts_5725/xbgmgjds/201809/t20180920_978997.html,官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；本项目只提取日期、地点、人物、行动、结果等事实要素，并附不足40字的核验短引，不转载原文段落。,authoritative,,,,,,,,1
 src_shaanbei_sxlib_ch5_counter3,《西北革命根据地史》第五章第三节一、反击国民党当局的第三次“围剿”,陕西省图书馆·地方资源全文图书（中共陕西省委党史研究室编，陕西人民出版社2014）,https://www.sxlib.org.cn/dfzy/jzk/qwts_5725/xbgmgjds/201809/t20180920_978994.html,官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。,authoritative,,,,,,,,1
 src_shaanbei_sxlib_ch5_shaanganjin,《西北革命根据地史》第五章第四节一、中共陕甘晋省委成立,陕西省图书馆·地方资源全文图书（中共陕西省委党史研究室编，陕西人民出版社2014）,https://www.sxlib.org.cn/dfzy/jzk/qwts_5725/xbgmgjds/201809/t20180920_978991.html,官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。,authoritative,,,,,,,,2

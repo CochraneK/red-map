@@ -31,6 +31,7 @@ from schema import (
     VALID_LAYERS,
     VALID_SOURCE_TYPES,
     is_authoritative_source,
+    is_enabled,
     normalize_source_type,
 )
 
@@ -71,7 +72,7 @@ def split_refs(value: str) -> list[str]:
 
 
 def _enabled(row: dict[str, str]) -> bool:
-    return str(row.get("enabled", "TRUE")).strip().lower() not in {"false", "0", "no", "n", "否", "禁用"}
+    return is_enabled(row.get('enabled', ''))
 
 
 def check_source_type_enum() -> None:
@@ -97,20 +98,25 @@ def check_source_provenance_policy() -> None:
     print("[CHECK] candidate-source certainty policy")
     violations: list[str] = []
     game_only = 0
-    for row in read_csv_rows("data_edit/events.csv"):
-        if not _enabled(row):
-            continue
-        refs = split_refs(row.get("sourceIds", ""))
-        if refs == [GAME_SOURCE_ID]:
-            game_only += 1
-            if row.get("certainty", "").strip().lower() != "low":
-                violations.append(row.get("id") or row.get("title") or "<unnamed>")
+    game_ids = {GAME_SOURCE_ID} | {
+        s['id'] for s in read_csv_rows('data_edit/sources.csv')
+        if normalize_source_type(s.get('sourceType')) == 'game_text'
+    }
+    for table, label in CERTAINTY_TABLES:
+        for row in read_csv_rows(f'data_edit/{table}'):
+            if not _enabled(row):
+                continue
+            refs = set(split_refs(row.get('sourceIds', '')))
+            if refs and refs <= game_ids:
+                game_only += 1
+                if row.get('certainty', '').strip() != 'low':
+                    violations.append(f"{label}:{row.get('id') or row.get('title') or '<unnamed>'}")
     if violations:
         sample = ", ".join(violations[:10])
         raise RuntimeError(
-            f"{len(violations)} 个仅由游戏文本来源支持的事件未保持 certainty=low。示例：{sample}"
+            f"{len(violations)} 个仅由游戏文本来源支持的条目未保持 certainty=low。示例：{sample}"
         )
-    print(f"[OK] game-only candidate events keep low certainty: {game_only}")
+    print(f"[OK] game-only records keep low certainty across 4 tables: {game_only}")
 
 
 # certainty=high 的事实声明必须至少有一条 authoritative 来源。
@@ -138,7 +144,10 @@ def check_non_authoritative_certainty() -> None:
                 continue
             if table == "artifacts.csv" and (row.get("artifactType") or "").strip().lower() == "workflow":
                 continue
-            if str(row.get("certainty", "")).strip().lower() != "high":
+            certainty = row.get('certainty', '').strip()
+            if certainty and certainty not in VALID_CERTAINTIES:
+                raise RuntimeError(f"{label} {row.get('id')} 的 certainty 无效：{certainty}")
+            if certainty != 'high':
                 continue
             refs = split_refs(row.get("sourceIds", ""))
             checked += 1
@@ -320,6 +329,9 @@ def check_visual_asset_provenance() -> None:
 def check_gazetteer_integrity() -> None:
     print("[CHECK] historical gazetteer integrity")
     rows = read_csv_rows("data_edit/gazetteer.csv")
+    expected = _load_tool('build_gazetteer').build_rows(ROOT / 'data_edit' / 'events.csv')
+    if rows != expected:
+        raise RuntimeError('gazetteer.csv 与启用事件不一致，请运行 tools/pipeline.py')
     if len(rows) < 100:
         raise RuntimeError(f"gazetteer.csv 记录过少（{len(rows)}）")
     bad = []
@@ -376,7 +388,10 @@ def check_required_files() -> None:
         "js/museum.js",
         "js/scroll.js",
         "js/explore.js",
-        "admin/index.html",
+        "admin/index.html", "admin/admin.js", "admin/admin.css",
+        "vendor/leaflet.js", "vendor/leaflet.css", "vendor/leaflet.polylineDecorator.min.js",
+        "vendor/axe.min.js", "data/memorial_sites.geojson",
+        "data_edit/metadata.csv", "data_edit/subjects.csv",
         "data_edit/sources.csv",
         "data_edit/events.csv",
         "data_edit/persons.csv",
@@ -460,10 +475,10 @@ def check_derived_artifacts(data: dict) -> None:
         ROOT / "data_edit" / "events.csv",
         ROOT / "data_edit" / "persons.csv",
     )
-    expected_refs = bcd.references_payload(rows)
+    expected_doc = bcd.reference_document(rows)
+    expected_refs = expected_doc['references']
     ref_doc = json.loads((ROOT / "data" / "references.json").read_text(encoding="utf-8"))
-    actual_refs = ref_doc.get("references", [])
-    if expected_refs != actual_refs:
+    if expected_doc != ref_doc:
         raise RuntimeError(
             "data/references.json 与 sources.csv 不一致；请运行 tools/build_cited_details.py"
         )
@@ -488,7 +503,7 @@ def check_derived_artifacts(data: dict) -> None:
             "data/variant_groups.json 与发布 JSON 不一致；请运行 tools/build_json_from_tables.py"
         )
     print(
-        f"[OK] references.json ({len(actual_refs)}), REFERENCES.md, "
+        f"[OK] references.json ({len(expected_refs)}), REFERENCES.md, "
         f"variant_groups.json ({len(actual_variants.get('groups', []))}) match the tables"
     )
 

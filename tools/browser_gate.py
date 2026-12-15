@@ -44,9 +44,9 @@ PIXEL_TOLERANCE = 0.005
 TOLERANCE_OVERRIDE = {"map": 0.20, "en": 0.20, "immersive": 0.05, "museum": 0.20}
 # 动态区域屏蔽（相对视口，x0,y0,x1,y1 比例）：地图瓦片与时间轴
 MASK_REGIONS = {
-    "map": [(0.0, 0.0, 1.0, 1.0)],  # 地图整页含动态瓦片/标记/横幅，仅对导航+面板另行断言
-    "en": [(0.0, 0.0, 1.0, 1.0)],
-    "immersive": [(0.15, 0.10, 0.85, 0.90)],  # 3D 画布动态渲染
+    # Keep navigation, panels and the timeline visible for pixel comparisons.
+    "map": [(0.23, 0.10, 0.74, 0.84)],
+    "en": [(0.23, 0.10, 0.74, 0.84)],
 }
 
 
@@ -76,8 +76,8 @@ def wait_map_ready(page):
             page.wait_for_function(
                 "() => typeof L !== 'undefined' && document.getElementById('timeline-slider') && Number(document.getElementById('timeline-slider').max)>0",
                 timeout=20000)
-        except Exception:
-            pass
+        except Exception as exc:
+            raise RuntimeError('地图重载后仍未就绪') from exc
     dismiss_loading(page)
 
 
@@ -101,7 +101,8 @@ def compare_screenshot(current_path, baseline_path, masks, name):
         return None  # 无 Pillow 则跳过比对（WARN）
     if not baseline_path.exists():
         return None
-    cur = Image.open(current_path).convert("RGB")
+    from io import BytesIO
+    cur = Image.open(BytesIO(current_path)).convert("RGB")
     base = Image.open(baseline_path).convert("RGB")
     if cur.size != base.size:
         return 1.0  # 尺寸变化视为全差异
@@ -169,7 +170,7 @@ def run(update=False, no_lighthouse=False):
             probe.close()
         except Exception:
             cdn_ok = False
-            warnings.append("Leaflet 运行时不可用（vendor 本地文件未执行）：地图页 L 相关断言跳过")
+            failures.append("本地 Leaflet 运行时不可用")
         for name, path, width, height in PAGES:
             page = browser.new_page(viewport={"width": width, "height": height})
             errors = []
@@ -180,7 +181,7 @@ def run(update=False, no_lighthouse=False):
             try:
                 page.wait_for_function("() => { const l=document.getElementById('loading')||document.getElementById('museum-loading'); return !l || l.classList.contains('hidden') || getComputedStyle(l).display==='none'; }", timeout=15000)
             except Exception:
-                pass
+                failures.append(f'{name}: 加载遮罩超时')
             if errors:
                 real = [e for e in errors if cdn_ok or not (name in MAP_PAGES and 'L is not defined' in e)]
                 if real:
@@ -205,19 +206,19 @@ def run(update=False, no_lighthouse=False):
                 if not page.locator(".leaflet-tile-loaded").count():
                     warnings.append(f"{name}: 底图瓦片未加载（网络/瓦片端点）；请人工确认不是空白地图")
             # 截图回归：先存当前，再与基线比对
-            current = BASELINES / f"{name}.current.png"
-            page.screenshot(path=str(current))
+            current = page.screenshot()
             baseline = BASELINES / f"{name}.png"
-            if update or not baseline.exists():
-                shutil.copy(current, baseline)
+            if update:
+                baseline.write_bytes(current)
+            elif not baseline.is_file():
+                failures.append(f"{name}: 缺少截图基线，确认设计后用 --update 建立")
             else:
                 ratio = compare_screenshot(current, baseline, MASK_REGIONS.get(name, []), name)
                 if ratio is None:
-                    warnings.append(f"{name}: 无 Pillow，跳过截图比对")
+                    failures.append(f"{name}: 缺少 Pillow，无法验证截图")
                 elif ratio > TOLERANCE_OVERRIDE.get(name, PIXEL_TOLERANCE):
                     tol = TOLERANCE_OVERRIDE.get(name, PIXEL_TOLERANCE)
                     failures.append(f"{name}: 视觉回归差异 {ratio*100:.2f}% > {tol*100:.1f}%")
-            current.unlink(missing_ok=True)
             page.close()
             import time as _t; _t.sleep(0.5)
         # 地图交互断言：先确认 Leaflet 已执行；不可用时 WARN 跳过页面交互而非误判代码
@@ -281,6 +282,30 @@ def run(update=False, no_lighthouse=False):
                 if not sizes or sizes.get("scope") != "all" or sizes.get("visible") != sizes.get("all"):
                     failures.append(f"map: ?scope=all&evidence=all 未重建可见事件集：{sizes}")
         page.close()
+        # The local editor must round-trip all source cells, including disabled records.
+        admin = browser.new_page()
+        admin.on('pageerror', lambda e: failures.append(f'admin: {e}'))
+        admin.goto(f'{base_url}/admin/index.html', wait_until='domcontentloaded')
+        admin.wait_for_function('() => typeof marchData !== "undefined" && marchData?.events?.length > 0')
+        issues = admin.evaluate(r'''async () => {
+          const errors = validateDataset(marchData);
+          for (const [name, project] of [['events',eventRows], ['subjects',subjectRows]]) {
+            const text = await (await fetch(`../data_edit/${name}.csv`)).text();
+            const rows = mergeTable(text, project(initialData), project(marchData), name === 'events');
+            if (JSON.stringify(rows) !== JSON.stringify(parseTable(text))) errors.push(`${name} 导出改变了未编辑的单元格`);
+          }
+          const event = structuredClone(marchData.events[0]);
+          if (!evidenceError({...event, sourceIds:[], certainty:'high'})) errors.push('空来源 high 被接受');
+          const test = 'enabled,id,title,note\r\nFALSE,old,"a\nb",x\r\nTRUE,id1,old,keep';
+          const header = ['enabled','id','title'];
+          const before = [header,['TRUE','id1','old']];
+          const changed = mergeTable(test,before,[header,['TRUE','id1','new']],true);
+          if (changed[1][2] !== 'a\nb' || changed[1][0] !== 'FALSE' || changed[2][2] !== 'new' || changed[2][3] !== 'keep') errors.push('停用行、多行文本或扩展列丢失');
+          if (mergeTable(test,before,[header],true)[2][0] !== 'FALSE') errors.push('删除事件未转为停用');
+          return errors.slice(0,3);
+        }''')
+        failures.extend(f'admin: {issue}' for issue in issues)
+        admin.close()
         # 移动端
         mobile = browser.new_page(viewport={"width": 390, "height": 844})
         mobile.goto(f"{base_url}/map.html", wait_until="domcontentloaded")

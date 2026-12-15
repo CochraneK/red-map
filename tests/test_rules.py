@@ -7,6 +7,7 @@ Run with:
 from __future__ import annotations
 
 import csv
+import json
 import sys
 import tempfile
 import unittest
@@ -15,8 +16,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import build_cited_details  # noqa: E402
+import build_gazetteer  # noqa: E402
 import build_json_from_tables as builder  # noqa: E402
 import check_project  # noqa: E402
+import import_sourced_json  # noqa: E402
 import schema  # noqa: E402
 
 
@@ -115,6 +119,25 @@ class BuilderRuleTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(data["sources"][0]["sourceType"], "authoritative")
 
+    def test_malformed_date_with_extra_characters_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            builder.normalize_date("1935-01-05T00:00")
+
+    def test_invalid_source_row_does_not_claim_duplicate_key(self) -> None:
+        rows = [
+            ["TRUE", "e_bad", "19350115", "f1", "行军", "Same", "", "Place A",
+             "27.7", "106.9", "3", "missing_src", "high", "march", "day", "1"],
+            ["TRUE", "e_good", "19350115", "f1", "行军", "Same", "", "Place A",
+             "27.7", "106.9", "3", "s1", "high", "march", "day", "2"],
+        ]
+        builder.EDIT_DIR = self.fixture.dir
+        self.fixture.sources("authoritative")
+        self.fixture.events(rows)
+        data, _, errors = builder.build(strict=False)
+        self.assertTrue(any("sourceIds" in error for error in errors))
+        self.assertFalse(any("重复事件" in error for error in errors))
+        self.assertEqual([event["id"] for event in data["events"]], ["e_good"])
+
 
 class SchemaAndGateTests(unittest.TestCase):
     def test_source_enum_is_explicit(self) -> None:
@@ -127,6 +150,102 @@ class SchemaAndGateTests(unittest.TestCase):
         # Beijing -> Shanghai is about 1067 km.
         km = check_project._haversine_km(39.9042, 116.4074, 31.2304, 121.4737)
         self.assertAlmostEqual(km, 1067, delta=25)
+
+    def test_enabled_tokens_are_shared_and_fail_closed(self) -> None:
+        for value in ("", "TRUE", "是", "启用", "保留", "1"):
+            self.assertTrue(schema.is_enabled(value))
+        for value in ("FALSE", "0", "否", "禁用", "删除"):
+            self.assertFalse(schema.is_enabled(value))
+        with self.assertRaises(ValueError):
+            schema.is_enabled("TRUEE")
+
+    def test_source_id_lists_are_trimmed_and_deduplicated(self) -> None:
+        self.assertEqual(build_cited_details.src_ids_of({"sourceIds": [" s1 ", "s1", ""]}), ["s1"])
+        self.assertEqual(build_cited_details.src_ids_of({"sourceIds": "s1; s2；s1, s2"}), ["s1", "s2"])
+
+    def test_gazetteer_ignores_disabled_rows_and_aggregates_enabled(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="red-map-gaz-") as tmp:
+            path = Path(tmp) / "events.csv"
+            write_csv(path, ["enabled", "locationName", "lat", "lng", "forceId"], [
+                ["TRUE", "Place A", "27.7", "106.9", "f1"],
+                ["TRUE", "Place A", "27.9", "107.1", "f2"],
+                ["FALSE", "Place B", "", "", "f1"],
+                ["yes", "Place C", "28.0", "107.0", "f1"],
+            ])
+            rows = build_gazetteer.build_rows(path)
+        names = {row["name"] for row in rows}
+        self.assertEqual(names, {"Place A", "Place C"})
+        place_a = next(row for row in rows if row["name"] == "Place A")
+        self.assertEqual(place_a["eventCount"], "2")
+        self.assertEqual(place_a["lat"], "27.8000")
+
+
+class ImportSourcedJsonTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(prefix="red-map-import-")
+        self.dir = Path(self.tmp.name)
+        write_csv(self.dir / "sources.csv", ["id", "title", "publisher", "url", "note", "sourceType"], [
+            ["old", "Old", "Pub", "", "", "authoritative"],
+        ])
+        write_csv(self.dir / "persons.csv", ["id", "name", "forceId", "sourceIds"], [
+            ["p1", "Old Person", "f1", "old"],
+        ])
+        write_csv(self.dir / "events.csv", [
+            "enabled", "id", "date", "forceId", "type", "title", "description", "locationName",
+            "lat", "lng", "importance", "sourceIds", "certainty", "layer", "datePrecision", "sequence",
+        ], [
+            ["FALSE", "disabled", "19350115", "f1", "行军", "Old", "", "Place A", "27.7", "106.9",
+             "3", "old", "low", "march", "day", "1"],
+        ])
+        write_csv(self.dir / "person_events.csv", ["personId", "eventId", "sourceIds"], [
+            ["p1", "disabled", "old"],
+        ])
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def payload(self) -> dict:
+        return {
+            "sources": [{"id": "s1", "title": "Source", "sourceType": "authoritative"}],
+            "persons": [{"id": "p2", "name": "Person", "forceId": "f1", "sourceIds": "s1"}],
+            "events": [{
+                "id": "e2", "date": "19350116", "forceId": "f1", "type": "行军", "title": "New",
+                "locationName": "Place A", "lat": "27.7", "lng": "106.9", "sourceIds": "s1",
+            }],
+            "links": [{"personId": "p2", "eventId": "e2", "sourceIds": "s1"}],
+        }
+
+    def test_prepare_does_not_write_and_apply_is_idempotent(self) -> None:
+        pending = import_sourced_json.prepare(self.dir, self.payload())
+        self.assertEqual(set(pending), {"sources.csv", "persons.csv", "events.csv", "person_events.csv"})
+        self.assertFalse(list(self.dir.glob("*.tmp")))
+        before = (self.dir / "events.csv").read_bytes()
+        self.assertIn(b"disabled", before)
+        self.assertNotIn(b"e2", before)
+
+        import_sourced_json.apply_changes(self.dir, pending)
+        with (self.dir / "events.csv").open(encoding="utf-8-sig", newline="") as handle:
+            events = list(csv.DictReader(handle))
+        self.assertEqual([row["id"] for row in events], ["disabled", "e2"])
+        self.assertEqual(events[0]["enabled"], "FALSE")
+        self.assertEqual(events[1]["enabled"], "TRUE")
+        self.assertEqual(events[1]["date"], "19350116")
+
+        self.assertEqual(import_sourced_json.prepare(self.dir, self.payload()), {})
+
+    def test_unknown_column_and_bad_source_type_reject_whole_batch(self) -> None:
+        before = (self.dir / "sources.csv").read_bytes()
+        bad_column = self.payload()
+        bad_column["sources"][0]["unexpected"] = "x"
+        with self.assertRaises(ValueError):
+            import_sourced_json.prepare(self.dir, bad_column)
+        bad_type = self.payload()
+        bad_type["sources"][0]["sourceType"] = "rumor"
+        with self.assertRaises(ValueError):
+            import_sourced_json.prepare(self.dir, bad_type)
+        with self.assertRaises(ValueError):
+            import_sourced_json.prepare(self.dir, [])
+        self.assertEqual((self.dir / "sources.csv").read_bytes(), before)
 
 
 if __name__ == "__main__":

@@ -69,6 +69,9 @@ async function initMuseum() {
     if (forceParam) {
       const subj = getSubject(forceParam);
       catalogModule = 'events';
+      catalogSourceId = '';
+      catalogEvidence = 'all';
+      catalogTopic = 'all';
       catalogQuery = localized(subj, 'shortName', 'name') || forceParam;
     }
     if (sourceParam && museumData.sources.some(s => s.id === sourceParam)) {
@@ -725,6 +728,8 @@ function bindCatalogCards() {
       const subject = getSubject(button.dataset.catalogForce);
       catalogModule = 'events';
       catalogSourceId = '';
+      catalogEvidence = 'all';
+      catalogTopic = 'all';
       catalogPageLimit = CATALOG_PAGE_SIZE;
       catalogQuery = subject?.shortName || subject?.name || button.dataset.catalogForce || '';
       renderModuleCatalog();
@@ -783,6 +788,9 @@ function handlePopState() {
     catalogEvidence = 'all';
     catalogTopic = 'all';
     catalogQuery = '';
+  } else {
+    catalogEvidence = 'all';
+    catalogTopic = 'all';
   }
   catalogPageLimit = CATALOG_PAGE_SIZE;
   renderModuleCatalog();
@@ -971,9 +979,9 @@ function renderArchiveSummary() {
   if (!box) return;
   const events = museumData.events || [];
   const total = Math.max(1, events.length);
-  const hi = events.filter(e => e.certainty === 'high').length;
-  const med = events.filter(e => e.certainty === 'medium').length;
-  const low = events.filter(e => e.certainty === 'low').length;
+  const hi = events.filter(e => String(e.certainty || '').toLowerCase() === 'high').length;
+  const med = events.filter(e => String(e.certainty || '').toLowerCase() === 'medium').length;
+  const low = events.filter(e => String(e.certainty || '').toLowerCase() === 'low').length;
   const books = referencesData.filter(r => r.mediaType === '专著' || r.mediaType === '档案').length;
   const webs = referencesData.filter(r => r.mediaType === '网页').length;
   box.innerHTML = `

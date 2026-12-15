@@ -588,7 +588,8 @@ function applyHashEvent() {
   if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
   else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
   if (changed) { syncMapFilterButtons(); rebuildVisibleEvents(target.id); }
-  const idx = sortedEvents.findIndex(e => e.id === target.id);
+  let idx = sortedEvents.findIndex(e => e.id === target.id);
+  if (idx < 0) { rebuildVisibleEvents(target.id); idx = sortedEvents.findIndex(e => e.id === target.id); }
   if (idx < 0) return false;
   currentSortedIndex = idx;
   return true;
@@ -1038,7 +1039,7 @@ function getLocationLabelText(event) {
   return name.length > 12 ? name.slice(0, 12) : name;
 }
 function markerStatus(event, latestByForce) {
-  const current = event.id === sortedEvents[currentSortedIndex].id;
+  const current = event.id === sortedEvents[currentSortedIndex]?.id;
   const latest = latestByForce.get(event.forceId)?.id === event.id;
   const meeting = event.type === '会师';
   const sacrifice = event.type === '牺牲';
