@@ -345,6 +345,14 @@ def check_gazetteer_integrity() -> None:
             bad.append(r.get("name", "<unnamed>"))
     if bad:
         raise RuntimeError(f"gazetteer.csv 存在非法坐标（{len(bad)}处）：{', '.join(bad[:6])}")
+    enabled_places = {
+        r.get("locationName", "").strip()
+        for r in read_csv_rows("data_edit/events.csv")
+        if _enabled(r) and r.get("locationName", "").strip()
+    }
+    missing_places = sorted(enabled_places - {r.get("name", "") for r in rows})
+    if missing_places:
+        raise RuntimeError(f"gazetteer.csv 缺少启用事件地点（{len(missing_places)} 处）：{', '.join(missing_places[:6])}")
     disambig = sum(1 for r in rows if r.get("disambiguationNote"))
     print(f"[OK] gazetteer.csv has {len(rows)} canonical places ({disambig} with disambiguation notes)")
 

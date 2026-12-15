@@ -7,11 +7,13 @@ Run with:
 from __future__ import annotations
 
 import csv
+import importlib.util
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -178,6 +180,48 @@ class SchemaAndGateTests(unittest.TestCase):
         place_a = next(row for row in rows if row["name"] == "Place A")
         self.assertEqual(place_a["eventCount"], "2")
         self.assertEqual(place_a["lat"], "27.8000")
+
+
+class VariantGroupingTests(unittest.TestCase):
+    def test_transitive_chain_does_not_group_dissimilar_endpoints(self) -> None:
+        import build_variant_groups as variants
+
+        with tempfile.TemporaryDirectory(prefix="red-map-variants-") as tmp:
+            src = Path(tmp) / "dataset.json"
+            out = Path(tmp) / "variants.json"
+            events = [
+                {"id": "A", "date": "1935-01-01", "forceId": "f1", "title": "Alpha",
+                 "description": "", "location": {"name": "P"}, "type": "行军",
+                 "certainty": "high", "sourceIds": ["sA"]},
+                {"id": "B", "date": "1935-01-01", "forceId": "f1", "title": "Beta",
+                 "description": "", "location": {"name": "P"}, "type": "行军",
+                 "certainty": "high", "sourceIds": ["sB"]},
+                {"id": "C", "date": "1935-01-01", "forceId": "f1", "title": "Gamma",
+                 "description": "", "location": {"name": "P"}, "type": "行军",
+                 "certainty": "medium", "sourceIds": ["sC"]},
+            ]
+            sources = [{"id": sid, "title": f"Source {sid}"} for sid in ("sA", "sB", "sC")]
+            src.write_text(json.dumps({"sources": sources, "events": events}, ensure_ascii=False), encoding="utf-8")
+
+            def fake_similarity(a: dict, b: dict) -> float:
+                return {("A", "B"): 0.8, ("B", "C"): 0.8}.get(tuple(sorted((a["id"], b["id"]))), 0.1)
+
+            with mock.patch.object(variants, "similarity", side_effect=fake_similarity):
+                variants.build(src=src, out_path=out)
+            groups = json.loads(out.read_text(encoding="utf-8"))["groups"]
+        self.assertEqual(len(groups), 1)
+        ids = [v["eventId"] for v in groups[0]["variants"]]
+        self.assertEqual(set(ids), {"B", "C"})
+        self.assertEqual(len(ids), len(set(ids)))
+
+    @unittest.skipUnless(importlib.util.find_spec("playwright"), "playwright not installed")
+    def test_browser_gate_rejects_baseline_update_in_ci(self) -> None:
+        import browser_gate
+
+        with self.assertRaises(SystemExit):
+            browser_gate.check_update_allowed(True, {"CI": "true"})
+        browser_gate.check_update_allowed(True, {})
+        browser_gate.check_update_allowed(False, {"CI": "true"})
 
 
 class ImportSourcedJsonTests(unittest.TestCase):

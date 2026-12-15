@@ -149,7 +149,14 @@ def run_lighthouse(base_url):
         return None
 
 
+def check_update_allowed(update, environ=None):
+    """Prevent CI from silently overwriting visual baselines."""
+    if update and (os.environ if environ is None else environ).get("CI"):
+        raise SystemExit("--update 不允许在 CI 环境运行；请在本机确认后更新基线")
+
+
 def run(update=False, no_lighthouse=False):
+    check_update_allowed(update)
     BASELINES.mkdir(parents=True, exist_ok=True)
     httpd, port = start_server()
     base_url = f"http://127.0.0.1:{port}"
