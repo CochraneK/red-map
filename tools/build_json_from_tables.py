@@ -11,13 +11,11 @@ import argparse, csv, json, re, sys
 from datetime import date
 from pathlib import Path
 
-from schema import VALID_SOURCE_TYPES, normalize_source_type
+from schema import TRUE_VALUES, VALID_SOURCE_TYPES, is_enabled, normalize_source_type
 
 ROOT = Path(__file__).resolve().parents[1]
 EDIT_DIR = ROOT / 'data_edit'
 DEFAULT_OUT = ROOT / 'data' / 'long_march_events.json'
-TRUE_VALUES = {'1','true','yes','y','是','启用','include','included','保留'}
-FALSE_VALUES = {'0','false','no','n','否','禁用','exclude','excluded','删除'}
 
 def read_csv(name: str) -> list[dict[str,str]]:
     path = EDIT_DIR / name
@@ -39,14 +37,6 @@ def read_optional_csv(name: str) -> list[dict[str,str]]:
 def split_cell(value: str) -> list[str]:
     return [p.strip() for p in re.split(r'[;；,，|｜]+', value or '') if p.strip()]
 
-def is_enabled(value: str) -> bool:
-    """Fail closed: a typo such as `FASLE` must not silently publish the row."""
-    v = (value or '').strip().lower()
-    if not v: return True
-    if v in TRUE_VALUES: return True
-    if v in FALSE_VALUES: return False
-    raise ValueError(f'enabled 值无法识别（只接受 TRUE/FALSE/1/0/是/否）：{value!r}')
-
 def parse_int(value: str, default=None, field='整数'):
     if value in ('', None): return default
     try: return int(float(str(value).strip()))
@@ -58,8 +48,8 @@ def parse_float(value: str, field='数字') -> float:
 
 def normalize_date(value: str) -> str:
     raw = (value or '').strip()
-    digits = re.sub(r'\D', '', raw)
-    if len(digits) == 8:
+    digits = raw
+    if re.fullmatch(r'\d{8}', raw):
         y, m, d = int(digits[:4]), int(digits[4:6]), int(digits[6:8])
     else:
         mobj = re.match(r'^(\d{4})-(\d{1,2})-(\d{1,2})$', raw)
@@ -88,7 +78,7 @@ def read_subjects(errors, warnings):
     for i,row in enumerate(read_csv('subjects.csv'), start=2):
         if not any(row.values()): continue
         sid = row.get('id','').strip()
-        if not sid: warnings.append(f'subjects.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not sid: errors.append(f'subjects.csv 第 {i} 行缺少 id，已跳过'); continue
         if sid in subject_ids: errors.append(f'subjects.csv 第 {i} 行 id 重复：{sid}'); continue
         subject_ids.add(sid)
         stype = row.get('type','force') or 'force'
@@ -104,7 +94,7 @@ def read_sources(errors, warnings):
     for i,row in enumerate(read_csv('sources.csv'), start=2):
         if not any(row.values()): continue
         sid=row.get('id','').strip()
-        if not sid: warnings.append(f'sources.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not sid: errors.append(f'sources.csv 第 {i} 行缺少 id，已跳过'); continue
         if sid in ids: errors.append(f'sources.csv 第 {i} 行 id 重复：{sid}'); continue
         ids.add(sid)
         raw_type=normalize_source_type(row.get('sourceType',''))
@@ -132,7 +122,7 @@ def read_persons(errors, warnings, force_ids, source_ids):
     for i,row in enumerate(read_optional_csv('persons.csv'), start=2):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         pid=row.get('id','').strip()
-        if not pid: warnings.append(f'persons.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not pid: errors.append(f'persons.csv 第 {i} 行缺少 id，已跳过'); continue
         if pid in ids: errors.append(f'persons.csv 第 {i} 行 id 重复：{pid}'); continue
         ids.add(pid)
         force_id=row.get('forceId','').strip()
@@ -153,7 +143,7 @@ def read_person_events(errors, warnings, person_ids, event_ids, source_ids):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         person_id=row.get('personId','').strip(); event_id=row.get('eventId','').strip()
         if not person_id or not event_id:
-            warnings.append(f'person_events.csv 第 {i} 行缺少 personId 或 eventId，已跳过'); continue
+            errors.append(f'person_events.csv 第 {i} 行缺少 personId 或 eventId，已跳过'); continue
         check_refs('person_events.csv', i, 'personId', [person_id], person_ids, errors)
         check_refs('person_events.csv', i, 'eventId', [event_id], event_ids, errors)
         srcs=split_cell(row.get('sourceIds',''))
@@ -167,7 +157,7 @@ def read_museum_halls(errors, warnings):
     for i,row in enumerate(read_optional_csv('museum_halls.csv'), start=2):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         hid=row.get('id','').strip()
-        if not hid: warnings.append(f'museum_halls.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not hid: errors.append(f'museum_halls.csv 第 {i} 行缺少 id，已跳过'); continue
         if hid in ids: errors.append(f'museum_halls.csv 第 {i} 行 id 重复：{hid}'); continue
         ids.add(hid)
         halls.append({'id':hid,'title':row.get('title',''),'titleEn':row.get('titleEn',''),'subtitle':row.get('subtitle',''),
@@ -180,7 +170,7 @@ def read_exhibits(errors, warnings, hall_ids, event_ids, person_ids, source_ids)
     for i,row in enumerate(read_optional_csv('exhibits.csv'), start=2):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         eid=row.get('id','').strip()
-        if not eid: warnings.append(f'exhibits.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not eid: errors.append(f'exhibits.csv 第 {i} 行缺少 id，已跳过'); continue
         if eid in ids: errors.append(f'exhibits.csv 第 {i} 行 id 重复：{eid}'); continue
         ids.add(eid)
         hall_id=row.get('hallId','').strip()
@@ -202,7 +192,7 @@ def read_artifacts(errors, warnings, hall_ids, event_ids, person_ids, source_ids
     for i,row in enumerate(read_optional_csv('artifacts.csv'), start=2):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         aid=row.get('id','').strip()
-        if not aid: warnings.append(f'artifacts.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not aid: errors.append(f'artifacts.csv 第 {i} 行缺少 id，已跳过'); continue
         if aid in ids: errors.append(f'artifacts.csv 第 {i} 行 id 重复：{aid}'); continue
         ids.add(aid)
         hall_id=row.get('hallId','').strip()
@@ -225,7 +215,7 @@ def read_visual_assets(errors, warnings, hall_ids, exhibit_ids, event_ids, perso
     for i,row in enumerate(read_optional_csv('visual_assets.csv'), start=2):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         aid=row.get('id','').strip()
-        if not aid: warnings.append(f'visual_assets.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not aid: errors.append(f'visual_assets.csv 第 {i} 行缺少 id，已跳过'); continue
         if aid in ids: errors.append(f'visual_assets.csv 第 {i} 行 id 重复：{aid}'); continue
         ids.add(aid)
         target_type=row.get('targetType','').strip()
@@ -247,7 +237,7 @@ def read_gazetteer(errors, warnings):
     for i,row in enumerate(read_optional_csv('gazetteer.csv'), start=2):
         if not any(row.values()): continue
         pid=row.get('id','').strip()
-        if not pid: warnings.append(f'gazetteer.csv 第 {i} 行缺少 id，已跳过'); continue
+        if not pid: errors.append(f'gazetteer.csv 第 {i} 行缺少 id，已跳过'); continue
         if pid in ids: errors.append(f'gazetteer.csv 第 {i} 行 id 重复：{pid}'); continue
         ids.add(pid)
         lat=parse_float(row.get('lat',''),'lat') if row.get('lat','').strip() else None
@@ -271,7 +261,7 @@ def build(strict=True):
     for i,row in enumerate(read_csv('events.csv'), start=2):
         if not any(row.values()) or not is_enabled(row.get('enabled','TRUE')): continue
         title=row.get('title','').strip()
-        if not title: warnings.append(f'events.csv 第 {i} 行缺少 title，已跳过'); continue
+        if not title: errors.append(f'events.csv 第 {i} 行缺少 title，已跳过'); continue
         try:
             event_date=normalize_date(row.get('date',''))
             force_id=row.get('forceId','').strip()
@@ -286,13 +276,13 @@ def build(strict=True):
             errors.append(f'events.csv 第 {i} 行错误：{exc}'); continue
         eid=row.get('id','').strip() or make_id(row,i,event_date)
         if eid in event_ids: errors.append(f'events.csv 第 {i} 行 id 重复：{eid}'); continue
-        event_ids.add(eid)
-        dkey=f'{event_date}|{force_id}|{title}|{loc}'
-        if dkey in dedup: errors.append(f'events.csv 第 {i} 行疑似重复事件（日期/部队/标题/地点相同），请显式禁用重复行：{dkey}'); continue
-        dedup.add(dkey)
         srcs=split_cell(row.get('sourceIds',''))
         missing=[sid for sid in srcs if sid not in source_ids]
         if missing: errors.append(f'events.csv 第 {i} 行 sourceIds 未定义：{"; ".join(missing)}'); continue
+        dkey=f'{event_date}|{force_id}|{title}|{loc}'
+        if dkey in dedup: errors.append(f'events.csv 第 {i} 行疑似重复事件（日期/部队/标题/地点相同），请显式禁用重复行：{dkey}'); continue
+        event_ids.add(eid)
+        dedup.add(dkey)
         ev={'id':eid,'date':event_date,'displayDate':event_date,'datePrecision':row.get('datePrecision','day') or 'day','sequence':seq,'forceId':force_id,'layer':row.get('layer','march') or 'march','type':row.get('type','行军') or '行军','title':title,'description':row.get('description',''),'location':{'name':loc,'coordinates':[lat,lng]},'participants':split_cell(row.get('participants','')),'importance':importance,'sourceIds':srcs,'certainty':row.get('certainty','medium') or 'medium'}
         add_optional(ev,row,'notes','titleEn','descriptionEn','result','casualties')
         if row.get('locationNameEn','').strip(): ev['location']['nameEn']=row['locationNameEn'].strip()
@@ -327,6 +317,8 @@ def main():
     parser.add_argument('--out', default=str(DEFAULT_OUT))
     parser.add_argument('--no-strict', action='store_true')
     args=parser.parse_args()
+    if args.no_strict and (ROOT / args.out).resolve().is_relative_to((ROOT / 'data').resolve()):
+        parser.error('--no-strict 仅用于诊断，请通过 --out 指定 data/ 之外的预览文件')
     try: data,warnings,errors=build(strict=not args.no_strict)
     except Exception as exc: print('[ERROR] 生成失败：', file=sys.stderr); print(exc, file=sys.stderr); return 1
     out=Path(args.out); out = out if out.is_absolute() else ROOT/out

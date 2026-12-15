@@ -77,3 +77,15 @@ only if a specific deployment truly needs cache busting.
 ## Identity
 
 Repository-facing identity is **CochraneK**.
+
+## Admin exports are lossless merges (v47)
+
+The browser editor never rewrites `data_edit/*.csv` from the published JSON alone. Exports fetch the original CSV and merge changed cells by ID, keeping disabled events, extra columns, and multiline/quoted values. Deleting an event sets `enabled=FALSE`; deleting a subject omits the subject row (events referencing it must be reviewed). If the original table is unreadable or inconsistent with the loaded preview, export stops with an error. Preview JSON remains comparison-only.
+
+## Enabled and certainty rules are shared (v47)
+
+`tools/schema.py` owns `is_enabled` and the accepted true/false tokens. Builders, gates, gazetteer and citation tools must use it; unknown `enabled` values are errors. `game_text`-only records in events/persons/exhibits/artifacts must be `low`; `certainty=high` requires an `authoritative` source. Citation IDs split on `;；,，|｜` and trim whitespace, so `usageCount` reflects all cited IDs (v47 changed 25 counts, total 772 → 841, with no event/certainty changes). `data/references.json` stores the latest source access date, not the build date.
+
+## Gate strictness (v47)
+
+`browser_gate.py` treats missing Leaflet/Pillow/baselines and load-mask timeouts as failures; map screenshot masks cover only the map body so navigation/panels/timeline are compared. The admin round-trip check runs against the real `data_edit` CSV. Lighthouse is optional locally when `npx` is unavailable (warning only), but CI installs and runs it.

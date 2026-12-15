@@ -53,3 +53,7 @@ The following paths are intentionally excluded from public Git:
 - generated test/browser artifacts
 
 CI checks that private research directories have not accidentally become tracked files.
+
+## Citation usage counts (v47)
+
+`usageCount` in `data_edit/sources.csv`, `data/long_march_events.json` and `data/references.json` is derived from event/person `sourceIds`. v47 normalized tokenization to trim whitespace and split on `;；,，|｜`, updating 25 source counts (total citations 772 → 841). No source title, publisher, URL, `sourceType`, `accessed` date, event, person, coordinate or certainty value changed in that regeneration. `accessedDate` in `data/references.json` is the latest recorded source access date, not the generation date.

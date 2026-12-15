@@ -48,7 +48,7 @@
         <header class="section-header"><h1>数据导入</h1></header>
         <div class="import-options">
           <div class="import-card"><h3>从 JSON 文件导入（仅预览）</h3><p>校验通过后替换当前浏览器内存；发布仍须回到 data_edit 表格。</p><input type="file" id="import-file" accept=".json" hidden><button class="btn btn-secondary" id="select-json-btn" type="button">选择 JSON</button></div>
-          <div class="import-card"><h3>从 Excel/CSV 粘贴事件</h3><p>格式：日期,主体ID,类型,标题,地点,纬度,经度,描述,人物。日期支持 YYYYMMDD。</p><textarea id="import-textarea" placeholder="19350115,red_first,会议,遵义会议召开,贵州遵义,27.70,106.93,……,毛泽东;周恩来"></textarea><div class="import-certainty"><label for="import-certainty">证据等级</label><select id="import-certainty"><option value="low" selected>low · 待证线索</option><option value="medium">medium · 一手见闻</option><option value="high">high · 需权威来源</option></select><small class="field-hint">默认 low；high 需权威来源支撑。</small></div><button class="btn btn-secondary" id="import-paste-btn">导入粘贴内容</button></div>
+          <div class="import-card"><h3>从 Excel/CSV 粘贴事件</h3><p>格式：日期,主体ID,类型,标题,地点,纬度,经度,描述,人物。日期支持 YYYYMMDD。</p><textarea id="import-textarea" placeholder="19350115,red_first,决策,遵义会议召开,贵州遵义,27.70,106.93,……,毛泽东;周恩来"></textarea><div class="import-certainty"><label for="import-certainty">证据等级</label><select id="import-certainty"><option value="low" selected>low · 待证线索</option><option value="medium">medium · 一手见闻</option></select><small class="field-hint">粘贴导入默认 low。编辑事件并填写权威来源后可选择 high。</small></div><button class="btn btn-secondary" id="import-paste-btn">导入粘贴内容</button></div>
         </div>
       </section>
 
@@ -57,7 +57,7 @@
         <div class="export-options">
           <div class="export-card"><h3>导出事件 CSV</h3><p>生成 <code>data_edit/events.csv</code> 兼容格式（推荐）。</p><button class="btn btn-primary" id="export-csv-btn">下载 events.csv</button></div>
           <div class="export-card"><h3>导出主体 CSV</h3><p>生成 <code>data_edit/subjects.csv</code> 兼容格式。</p><button class="btn btn-primary" id="export-subjects-csv-btn">下载 subjects.csv</button></div>
-          <div class="export-card"><h3>导出发布 JSON</h3><p>仅供预览/比对，<b>不要</b>直接替换 <code>data/long_march_events.json</code>。</p><button class="btn btn-secondary" id="export-json-btn">下载 JSON</button></div>
+          <div class="export-card"><h3>导出预览 JSON</h3><p>仅供预览/比对，<b>不要</b>直接替换 <code>data/long_march_events.json</code>。</p><button class="btn btn-secondary" id="export-json-btn">下载 JSON</button></div>
         </div>
       </section>
     </main>

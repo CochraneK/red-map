@@ -133,6 +133,8 @@ def extract_candidates(pages: list[str], source_name: str, source_type: str,
     ranked = sorted(out, key=lambda r: (-r["_score"], r["page"]))
     for r in ranked:
         r.pop("_score", None)
+    if len(ranked) > max_per_file:
+        print(f"[WARN] {source_name}: 候选 {len(ranked)} 条超过 --max-per-file={max_per_file}，已截断", file=sys.stderr)
     return ranked[:max_per_file]
 
 

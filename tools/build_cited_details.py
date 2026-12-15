@@ -60,9 +60,8 @@ GENERIC_PAT = re.compile(r'据《([^》]{2,20})》')
 
 def src_ids_of(rec):
     v = rec.get("sourceIds") or []
-    if isinstance(v, list):
-        return [s for s in v if s]
-    return [s for s in str(v).split(";") if s.strip()]
+    parts = v if isinstance(v, list) else re.split(r'[;；,，|｜]+', v)
+    return list(dict.fromkeys(s.strip() for s in parts if s and s.strip()))
 
 
 def extract_cites(rec):
@@ -105,8 +104,9 @@ def build_rows(source_path=SRC, events_path=EVENTS, persons_path=PERSONS):
     if "usageCount" not in fields:
         fields.append("usageCount")
 
-    events = [r for r in _read_csv(events_path) if (r.get("enabled") or "TRUE").upper() != "FALSE"]
-    persons = _read_csv(persons_path)
+    from schema import is_enabled
+    events = [r for r in _read_csv(events_path) if is_enabled(r.get('enabled', ''))]
+    persons = [r for r in _read_csv(persons_path) if is_enabled(r.get('enabled', ''))]
 
     # sid -> {loc: count}
     cites = defaultdict(lambda: defaultdict(int))
@@ -157,9 +157,14 @@ def references_payload(rows):
             for r in rows]
 
 
+def reference_document(rows):
+    refs = references_payload(rows)
+    latest = max((r['accessed'] for r in refs if r['accessed']), default='')
+    return {'accessedDate': latest, 'count': len(refs), 'references': refs}
+
+
 def main(argv=None):
     import argparse
-    from datetime import date as _date
 
     ap = argparse.ArgumentParser(description="重算 sources.csv 的 citedDetail/usageCount 并生成 references.json")
     ap.add_argument("--sources", default=str(SRC))
@@ -185,11 +190,9 @@ def main(argv=None):
         if r.get("citedDetail"):
             print(f"         引用位置: {r['citedDetail'][:80]}")
 
-    refs = references_payload(rows)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"accessedDate": _date.today().isoformat(), "count": len(refs),
-                               "references": refs}, ensure_ascii=False, indent=1),
+    out.write_text(json.dumps(reference_document(rows), ensure_ascii=False, indent=1),
                    encoding="utf-8")
     print(f"references.json 已更新 -> {out}")
 

@@ -1,81 +1,99 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""import_sourced_json.py — 通用 sourced_research JSON → 表格幂等导入。
-
-用法：python tools/import_sourced_json.py <json> [--apply]
-JSON 可含 sources / persons / links / events 四个数组；键可选，缺省留空。
-按 id 去重，重复跳过；中文文案全在 JSON，脚本无中文字符串字面量。
-不修改发布 JSON：之后必须跑 python tools/pipeline.py。
-"""
+"""Import reviewed sources, events, persons and links. Dry run unless --apply."""
+import argparse
 import csv
+import io
 import json
-import sys
+import tempfile
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parents[1]
-EDIT = BASE / "data_edit"
-DATA = Path(sys.argv[1])
+import schema
+
+EDIT = Path(__file__).resolve().parents[1] / 'data_edit'
+TABLES = {
+    'sources': ('sources.csv', ('id',)),
+    'persons': ('persons.csv', ('id',)),
+    'events': ('events.csv', ('id',)),
+    'links': ('person_events.csv', ('personId', 'eventId')),
+}
 
 
-def read(name):
-    with open(EDIT / name, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+def prepare(directory, data):
+    """Validate and serialize every change before opening any destination for write."""
+    if not isinstance(data, dict):
+        raise ValueError('expected an object with table arrays')
+    pending = {}
+    for name, (filename, keys) in TABLES.items():
+        items = data.get(name, [])
+        if not isinstance(items, list) or any(not isinstance(r, dict) for r in items):
+            raise ValueError(f'{name}: expected a list of objects')
+        if not items:
+            continue
+        with (directory / filename).open(encoding='utf-8-sig', newline='') as f:
+            reader = csv.DictReader(f, strict=True)
+            fields = reader.fieldnames or []
+            rows = list(reader)
+        if not set(keys) <= set(fields) or len(fields) != len(set(fields)) or any(None in r for r in rows):
+            raise ValueError(f'{filename}: invalid header or row width')
+        unknown = {k for item in items for k in item} - set(fields)
+        if unknown:
+            raise ValueError(f'{filename}: unknown columns {sorted(unknown)}')
+        seen = {tuple((r[k] or '').strip() for k in keys) for r in rows}
+        defaults = {'enabled': 'TRUE'}
+        if name == 'events':
+            defaults.update(datePrecision='day', sequence='9999', layer='march', type='行军', importance='3', certainty='medium')
+        initial = len(rows)
+        for item in items:
+            key = tuple(str(item.get(k) or '').strip() for k in keys)
+            if not all(key):
+                raise ValueError(f'{filename}: missing key {keys}')
+            if key in seen:
+                continue
+            if name == 'sources' and schema.normalize_source_type(item.get('sourceType')) not in schema.VALID_SOURCE_TYPES:
+                raise ValueError(f'{filename}: invalid sourceType for {key}')
+            row = {field: defaults.get(field, '') for field in fields}
+            row.update(item)
+            row.update(zip(keys, key))
+            if 'enabled' in row:
+                schema.is_enabled(str(row['enabled']))
+            if name == 'events' and 'displayDate' in fields:
+                row['displayDate'] = row.get('displayDate') or row.get('date', '')
+            rows.append(row)
+            seen.add(key)
+        if len(rows) == initial:
+            continue
+        buf = io.StringIO(newline='')
+        writer = csv.DictWriter(buf, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+        pending[filename] = buf.getvalue().encode('utf-8-sig')
+        print(f'{name}: +{len(rows) - initial}')
+    return pending
 
 
-def write(name, rows):
-    with open(EDIT / name, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-        w.writeheader()
-        w.writerows(rows)
+def apply_changes(directory, pending):
+    if not pending:
+        return
+    # Stage on the same filesystem so each replacement is atomic.
+    with tempfile.TemporaryDirectory(dir=directory) as tmp:
+        staging = Path(tmp)
+        for name, content in pending.items():
+            (staging / name).write_bytes(content)
+        for name in pending:
+            (staging / name).replace(directory / name)
 
 
 def main():
-    apply = "--apply" in sys.argv
-    d = json.loads(DATA.read_text(encoding="utf-8"))
-    for k in ("sources", "persons", "links", "events"):
-        d.setdefault(k, [])
-
-    if d["sources"]:
-        rows = read("sources.csv")
-        have = {r["id"] for r in rows}
-        fields = list(rows[0].keys())
-        n = 0
-        for item in d["sources"]:
-            if item["id"] in have:
-                continue
-            r = {k: "" for k in fields}
-            r.update(item)
-            rows.append(r)
-            have.add(item["id"])
-            n += 1
-        print("sources:", n)
-        if apply and n:
-            write("sources.csv", rows)
-
-    if d["events"]:
-        rows = read("events.csv")
-        have = {r["id"] for r in rows}
-        fields = list(rows[0].keys())
-        defaults = {k: "" for k in fields}
-        defaults.update(enabled="TRUE", datePrecision="day", sequence="9999",
-                        layer="march", type="行军", importance="3", certainty="medium")
-        n = 0
-        for item in d["events"]:
-            if item["id"] in have:
-                continue
-            r = dict(defaults)
-            r.update(item)
-            r["displayDate"] = r.get("displayDate") or r.get("date", "")
-            rows.append(r)
-            have.add(item["id"])
-            n += 1
-        print("events:", n)
-        if apply and n:
-            write("events.csv", rows)
-
-    if not apply:
-        print("dry-run; pass --apply")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('file', type=Path)
+    parser.add_argument('--apply', action='store_true')
+    args = parser.parse_args()
+    pending = prepare(EDIT, json.loads(args.file.read_text(encoding='utf-8-sig')))
+    if args.apply:
+        apply_changes(EDIT, pending)
+    else:
+        print('dry-run; pass --apply')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

@@ -135,3 +135,13 @@ python tools/browser_gate.py
 - **Validation**: `check_project.py` green; unittest 8/8; `browser_gate.py --no-lighthouse` OK on 5 pages.
 
 Do not rely on chat history as project state; update Git before handing off.
+
+## 2026-12-15 update — full audit remediation (v47)
+
+- **Canonical table safety**: `admin.js` exports now merge by ID onto the original `data_edit` CSV, preserving disabled rows, extra columns, and quoted/multiline cells. Deleting an event writes `enabled=FALSE`; deleted subjects are omitted. Export aborts if the original table cannot be fetched or its headers/IDs do not match the preview. The preview JSON is comparison-only.
+- **Shared enabled/certainty semantics**: use `schema.is_enabled` (and `TRUE_VALUES`/`FALSE_VALUES`) instead of ad-hoc string checks. Unknown `enabled` tokens fail closed. `game_text`-only records in events/persons/exhibits/artifacts must stay `low`; `high` requires at least one `authoritative` source.
+- **Derived counts changed**: `src_ids_of` now trims and splits on `;；,，|｜`; `usageCount` changed for 25 sources (event/person citation total 772 → 841) with no event/person/coordinate/certainty changes. `references.json` `accessedDate` is the latest source access date, not build date. Always run `python tools/pipeline.py` after touching `data_edit`.
+- **Importer contract**: `tools/import_sourced_json.py <json> [--apply]` supports `sources`, `persons`, `events`, `links`; validates every table before writing; rejects unknown columns and invalid `sourceType`; preserves existing rows and is idempotent by key.
+- **Gate changes**: `browser_gate.py` now fails hard on missing Leaflet/Pillow/baseline or load-mask timeout, compares nav/panels/timeline on map screenshots, and round-trips admin exports against the real CSV. Local runs without `npx`/Lighthouse skip only the perf budget with a warning; CI covers it.
+- **Tests**: `python -m unittest discover -s tests -v` now runs 15 rules tests (enabled tokens, date parsing, duplicate-key ordering, source-id normalization, gazetteer enabled filtering, importer dry-run/apply idempotency and rejection). `python tools/pipeline.py` and `browser_gate.py` are green as of this entry.
+- **Deferred**: `build_variant_groups.py` transitive grouping was flagged in review but left unchanged to avoid altering published variant groups without a data-snapshot decision. Legacy `tools/archive/` scripts and vendored libraries were not functionally audited this round; historical facts and source priority were not changed.

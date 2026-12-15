@@ -70,7 +70,7 @@ http://localhost:8000/museum.html
 
 ## 数据管理界面
 
-后台用于本地整理事件、主体、颜色、下属部队和统计字段。它不会直接写入线上文件；编辑后需要导出 JSON 并替换 `data/long_march_events.json`。
+后台用于本地整理事件、主体、颜色、下属部队和统计字段。先运行本地服务，编辑后导出对应 CSV，核对差异并更新 `data_edit/`，再运行 `python tools/pipeline.py`。导出会按 ID 合并原表，保留停用事件和额外列。预览 JSON 仅供比对。
 
 ![数据管理界面预览](docs/readme-admin.png)
 

@@ -87,9 +87,11 @@ def match_curated(name: str) -> tuple[str, str, str]:
     return "", "", ""
 
 
-def main() -> int:
-    with EVENTS_CSV.open("r", encoding="utf-8-sig", newline="") as f:
-        events = [r for r in csv.DictReader(f) if str(r.get("enabled", "")).upper() == "TRUE"]
+def build_rows(events_path=EVENTS_CSV):
+    from schema import is_enabled
+
+    with events_path.open("r", encoding="utf-8-sig", newline="") as f:
+        events = [r for r in csv.DictReader(f) if is_enabled(r.get("enabled", ""))]
 
     grouped: dict[str, list[dict[str, str]]] = defaultdict(list)
     for e in events:
@@ -118,6 +120,11 @@ def main() -> int:
             "disambiguationNote": note,
         })
 
+    return out_rows
+
+
+def main() -> int:
+    out_rows = build_rows()
     fields = [
         "id", "name", "province", "historicalNames", "modernName",
         "lat", "lng", "eventCount", "forces", "disambiguationNote",

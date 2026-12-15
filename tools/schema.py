@@ -9,6 +9,19 @@ candidate material into "verified" evidence).
 """
 from __future__ import annotations
 
+TRUE_VALUES = {'1', 'true', 'yes', 'y', '是', '启用', 'include', 'included', '保留'}
+FALSE_VALUES = {'0', 'false', 'no', 'n', '否', '禁用', 'exclude', 'excluded', '删除'}
+
+
+def is_enabled(value: str) -> bool:
+    token = (value or '').strip().lower()
+    if not token or token in TRUE_VALUES:
+        return True
+    if token in FALSE_VALUES:
+        return False
+    raise ValueError(f'enabled 值无法识别：{value!r}')
+
+
 VALID_CERTAINTIES = {"high", "medium", "low"}
 VALID_LAYERS = {"march", "spark_march", "theme_stat", "historiography"}
 VALID_DATE_PRECISIONS = {"day", "month", "range", "approx"}

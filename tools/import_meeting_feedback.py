@@ -9,6 +9,8 @@ import json
 import sys
 from pathlib import Path
 
+from schema import VALID_SOURCE_TYPES, normalize_source_type
+
 BASE = Path(__file__).resolve().parents[1]
 EDIT = BASE / "data_edit"
 DATA = BASE / "research_private" / "sourced_research" / "37_meeting_feedback_events.json"
@@ -46,7 +48,10 @@ def main():
         for s in new_sources:
             r = {k: "" for k in fields}
             r.update(s)
-            r.setdefault("sourceType", "authoritative")
+            source_type = normalize_source_type(r.get("sourceType"))
+            if source_type not in VALID_SOURCE_TYPES:
+                raise ValueError(f"sources.csv: invalid sourceType for {s.get('id')}")
+            r["sourceType"] = source_type
             src_rows.append(r)
         write("sources.csv", src_rows)
 
@@ -63,8 +68,8 @@ def main():
             r["datePrecision"] = "day"
             r["sequence"] = "9999"
             r.update(e)
-            r.setdefault("layer", "spark_march")
-            r.setdefault("certainty", "high")
+            r["layer"] = e.get("layer") or "spark_march"
+            r["certainty"] = e.get("certainty") or "low"
             evt_rows.append(r)
         write("events.csv", evt_rows)
 

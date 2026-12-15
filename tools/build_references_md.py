@@ -161,7 +161,7 @@ def build_lines(data: dict, event_count: int) -> list[str]:
         lines.append(f"- **{r.get('title','')}** — {r.get('author','')}。{r.get('note','')}")
         lines.append(f"  - 项目纪律：此来源的事件 certainty=low，仅作候选线索。")
 
-    gen_date = data.get("accessedDate") or "2026-11-24"
+    gen_date = data.get("accessedDate") or "未记录"
     lines.append(FOOTER_TEMPLATE.format(ref_count=len(refs), event_count=event_count))
     top = sorted(refs, key=usage)[:14]
     for r in top:
@@ -169,7 +169,7 @@ def build_lines(data: dict, event_count: int) -> list[str]:
         lines.append(f"| {r.get('title','')[:30]} | {r.get('usageCount',0)} | {cited} |")
 
     lines.append("")
-    lines.append(f"*生成日期：{gen_date}；共 {len(refs)} 条来源，其中专著 {len(books)}、网页 {len(webs)}、数据库 {len(dbase)}。*")
+    lines.append(f"*最近记录的访问日期为 {gen_date}。共 {len(refs)} 条来源，其中专著 {len(books)}、网页 {len(webs)}、数据库 {len(dbase)}。*")
     lines.append("")
     return lines
 
