@@ -331,6 +331,55 @@ def run(update=False, no_lighthouse=False):
         }''')
         failures.extend(f'admin: {issue}' for issue in issues)
         admin.close()
+        # 可点卡片里嵌套独立控件（复制引用、肖像灯箱）时，两者不得互相劫持
+        museum = browser.new_page(viewport={"width": 1440, "height": 900})
+        museum.on('pageerror', lambda e: failures.append(f'museum-interaction: {e}'))
+        try:
+            museum.goto(f'{base_url}/museum.html', wait_until='domcontentloaded')
+            museum.wait_for_function(
+                "() => document.querySelectorAll('#catalog-grid [data-catalog-person] .cite-btn').length > 0",
+                timeout=15000)
+            museum.evaluate("""() => {
+              window.__cardJumps = 0;
+              const orig = Element.prototype.scrollIntoView;
+              Element.prototype.scrollIntoView = function (...a) {
+                if (this.id === 'persons') window.__cardJumps += 1;
+                return orig.apply(this, a);
+              };
+            }""")
+            cite = museum.locator('#catalog-grid [data-catalog-person] .cite-btn').first
+            cite.scroll_into_view_if_needed()
+            cite.click()
+            museum.wait_for_timeout(200)
+            if museum.evaluate("() => window.__cardJumps") != 0:
+                failures.append('museum: 点击“复制引用”被人物卡劫持跳转')
+            museum.evaluate("() => { window.__cardJumps = 0; }")
+            cite.focus()
+            museum.keyboard.press('Enter')
+            museum.wait_for_timeout(200)
+            if museum.evaluate("() => window.__cardJumps") != 0:
+                failures.append('museum: 键盘激活“复制引用”被人物卡劫持跳转')
+            wall_img = museum.locator('#portrait-wall [data-person-jump] [data-lightbox-src]').first
+            if wall_img.count():
+                wall_img.scroll_into_view_if_needed()
+                museum.evaluate("() => { window.__cardJumps = 0; }")
+                wall_img.click()
+                museum.wait_for_timeout(250)
+                if not museum.evaluate("() => document.getElementById('image-lightbox')?.classList.contains('active')"):
+                    failures.append('museum: 点击英烈墙肖像未打开灯箱')
+                if museum.evaluate("() => window.__cardJumps") != 0:
+                    failures.append('museum: 点击英烈墙肖像被人物卡劫持跳转')
+                if museum.evaluate("() => document.getElementById('image-lightbox')?.classList.contains('active')"):
+                    museum.keyboard.press('Escape')
+            # 修复嵌套控件后，卡片主体点击仍须跳转到人物栏
+            museum.evaluate("() => { window.__cardJumps = 0; }")
+            museum.locator('#catalog-grid [data-catalog-person] h3').first.click()
+            museum.wait_for_timeout(250)
+            if museum.evaluate("() => window.__cardJumps") == 0:
+                failures.append('museum: 人物卡主体点击不再跳转人物栏')
+        except Exception as exc:
+            failures.append(f'museum: 人物卡嵌套控件探针无法执行：{exc}')
+        museum.close()
         # 移动端
         mobile = browser.new_page(viewport={"width": 390, "height": 844})
         mobile.goto(f"{base_url}/map.html", wait_until="domcontentloaded")

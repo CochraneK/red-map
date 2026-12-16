@@ -101,3 +101,7 @@ A variant group means "same event, different sources/certainties". `build_varian
 ## Map-page UI labels are single-sourced (v49)
 
 Map-page control text and `aria-label`s (filters, timeline/playback, place search, memorial toggle, mobile toggles, force-panel collapse title) come from `UI.zh` / `UI.en` via `data-i18n`, `data-i18n-aria` and `applyLanguage()`. Do not hardcode Chinese labels in JS handlers or set labels only in static HTML. The shared site navigation and the shell motion toggle stay Chinese by prior decision; event `titleEn` / address gaps are data issues, not UI strings.
+
+## Clickable cards must not swallow nested controls (v50)
+
+A card that is clickable as a whole (museum person catalog cards `[data-catalog-person]`, martyr-wall portrait cards `[data-person-jump]`) must ignore events that originate from a nested interactive element (`button`, `a`, the lightbox image `[data-lightbox-src]`). Click handlers return early for those origins and keydown handlers act only when `event.target === card`, so the nested control keeps its own mouse/keyboard behaviour while the card body still calls `jumpToPerson`. `browser_gate.py` asserts both directions with a museum interaction probe.
