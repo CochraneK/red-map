@@ -492,3 +492,13 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **回归测试**：新增传递链不合并、浏览器门禁 CI 保护 2 项测试，`unittest` **17/17** 通过。
 - **验收**：`python tools/pipeline.py` 五步全绿（events=550 / subjects=12 / sources=135 / gazetteer=384 / variant_groups=15）；`browser_gate.py` 5 页通过。Lighthouse 本地仍不可用：尝试解析本机 `npx` 被系统安全策略拦截（`wsl.exe` 黑名单），未绕过、未重试；该项继续由 CI 环境执行。
 - **仍属数据/内容边界**：剩余 40 条 `low` 线索、敌军/烈士设施坐标精校、OCR 地方志补采需要史料来源，不在无来源情况下改动；`tools/archive/` 历史一次性脚本与 vendor 库未作功能审查。
+
+---
+
+## 2026-12-16 英文页控件无障碍标签收口（v49）
+
+- **问题**：`map.html?lang=en` 的可见正文已英文化，但控件的无障碍/悬停标签仍硬编码中文——`#memorial-toggle` 按钮文案、`#play-btn` / `#timeline-slider` / `#speed-select` / `#panel-close` / `#place-panel-close` / `#place-search-input` 的 `aria-label`、两个筛选组 `role=group` 的 `aria-label`、`#force-panel-collapse` 的 `title`，以及移动端 `#force-panel-toggle` / `#event-panel-toggle` 文案（v44 只统计了可见文本节点，`position:fixed` 与纯属性标签被漏掉）。`js/app.js` 烈士弹窗另有一处 `currentLang === 'en' ? (p.location || '') : (p.location || '')` 空分支。
+- **改动**：`UI.zh` / `UI.en` 新增键 `forceCollapse` / `forceExpand` / `routesFilter` / `filterScope` / `filterEvidence` / `timelineLabel` / `playLabel` / `speedLabel` / `closeLabel` / `detailCloseLabel` / `memorialToggle` / `memorialMissing`；`applyLanguage()` 统一写 `[data-i18n-aria]` 的 `aria-label`、折叠按钮 `title`（按 `aria-expanded` 取键）、纪念设施按钮文案（数据缺失态记在 `dataset.state`）；`bindPanelClose` 折叠点击与 `bindPlaybackA11y` 改用 `t()`；`map.html` 给上述控件补 `data-i18n-aria` / `data-i18n` 属性，默认中文值与改动前逐字一致；删除烈士弹窗空分支（`location` 仅中文地址属源数据，保持原样）。零史料、零数据表、零坐标、零来源变更。
+- **门禁**：`browser_gate.py` 英文页新增断言——`[data-i18n-aria]` 的 `aria-label`、`#memorial-toggle`、移动端两个 toggle 文案、`#force-panel-collapse` 的 `title` 均不得含 CJK。
+- **验收**：`python tools/pipeline.py` 全绿；`unittest` 17/17；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，英文页视觉差异仍在既有容差内）。实测：`map.html?lang=en` 无残留中文控件标签；中文页切换英文后全部标签同步为英文，折叠后 `title` 仍为英文。
+- **未改变**：共享导航栏与 `◈ 减弱动效` 开关仍为中文外壳（v34/v44 既定取舍）；少数缺 `titleEn` 的事件 marker `title` 回退中文属数据缺口，不在本轮翻译；剩余 40 条 `low` 线索、敌军/纪念设施坐标、OCR 地方志仍待史料。

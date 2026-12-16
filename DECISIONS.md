@@ -97,3 +97,7 @@ A variant group means "same event, different sources/certainties". `build_varian
 ## No silent map drops / no CI baseline overwrite (v48)
 
 `prepareData` in `js/app.js` must fail loudly with details when published events contain missing fields, unknown `forceId`, or duplicate IDs/keys; silently filtering would falsify counts. `browser_gate.py --update` is forbidden when `CI` is set; baseline refreshes are a reviewed local action.
+
+## Map-page UI labels are single-sourced (v49)
+
+Map-page control text and `aria-label`s (filters, timeline/playback, place search, memorial toggle, mobile toggles, force-panel collapse title) come from `UI.zh` / `UI.en` via `data-i18n`, `data-i18n-aria` and `applyLanguage()`. Do not hardcode Chinese labels in JS handlers or set labels only in static HTML. The shared site navigation and the shell motion toggle stay Chinese by prior decision; event `titleEn` / address gaps are data issues, not UI strings.

@@ -48,11 +48,11 @@
             <button type="button" id="force-panel-collapse" class="panel-collapse" aria-expanded="true" aria-controls="force-panel-body" title="折叠路线面板">−</button>
             <div id="force-panel-body" class="force-panel-body">
             <div class="map-filter-box" id="map-filter-box">
-                <div class="map-filter-row" role="group" aria-label="时空范围">
+                <div class="map-filter-row" role="group" aria-label="时空范围" data-i18n-aria="filterScope">
                     <button type="button" class="filter-pill active" data-scope="core" data-i18n="scopeCore">核心长征 1934–36</button>
                     <button type="button" class="filter-pill" data-scope="all" data-i18n="scopeAll">全域星火</button>
                 </div>
-                <div class="map-filter-row" role="group" aria-label="证据层级">
+                <div class="map-filter-row" role="group" aria-label="证据层级" data-i18n-aria="filterEvidence">
                     <button type="button" class="filter-pill active" data-evidence="verified" data-i18n="evVerified">权威+一手</button>
                     <button type="button" class="filter-pill" data-evidence="high" data-i18n="evHigh">仅权威</button>
                     <button type="button" class="filter-pill" data-evidence="all" data-i18n="evAll">含待证线索</button>
@@ -68,9 +68,9 @@
         <div id="place-panel" class="place-panel">
             <div class="place-panel-head">
                 <h3 data-i18n="placeSearch">地名检索</h3>
-                <button type="button" id="place-panel-close" class="close-btn place-close" aria-label="关闭">×</button>
+                <button type="button" id="place-panel-close" class="close-btn place-close" aria-label="关闭" data-i18n-aria="closeLabel">×</button>
             </div>
-            <input type="search" id="place-search-input" class="place-search-input" autocomplete="off" aria-label="地名检索"
+            <input type="search" id="place-search-input" class="place-search-input" autocomplete="off" aria-label="地名检索" data-i18n-aria="placeSearch"
                    placeholder="输入地名，如 两河口 / 老山界 / 通道" data-i18n-placeholder="placeSearchPlaceholder">
             <div id="place-results" class="place-results"></div>
             <div id="place-hint" class="place-hint" hidden></div>
@@ -85,7 +85,7 @@
                 <span class="event-title" id="current-event-title">中央红军主力开始战略转移</span>
             </div>
             <div class="timeline-slider-container">
-                <input type="range" id="timeline-slider" min="0" max="100" value="0" aria-label="事件时间轴">
+                <input type="range" id="timeline-slider" min="0" max="100" value="0" aria-label="事件时间轴" data-i18n-aria="timelineLabel">
             </div>
             <div class="timeline-labels">
                 <span>1934年10月</span>
@@ -93,11 +93,11 @@
             </div>
             <div class="player-controls">
                 <button id="prev-btn" class="control-btn" title="上一个事件">⏮</button>
-                <button id="play-btn" class="control-btn play-btn" title="播放">▶</button>
+                <button id="play-btn" class="control-btn play-btn" title="播放" aria-label="播放时间轴" data-i18n-aria="playLabel">▶</button>
                 <button id="next-btn" class="control-btn" title="下一个事件">⏭</button>
                 <div class="speed-control">
                 <label for="speed-select" data-i18n="speed">速度</label>
-                    <select id="speed-select" aria-label="播放速度">
+                    <select id="speed-select" aria-label="播放速度" data-i18n-aria="speedLabel">
                         <option value="0.5">0.5x</option>
                         <option value="0.75">0.75x</option>
                         <option value="1" selected>1x</option>
@@ -112,12 +112,12 @@
         <div id="event-panel" class="event-panel">
             <div class="panel-header">
                 <h3 id="panel-title">事件详情</h3>
-                <button id="panel-close" class="close-btn" aria-label="关闭事件详情">×</button>
+                <button id="panel-close" class="close-btn" aria-label="关闭事件详情" data-i18n-aria="detailCloseLabel">×</button>
             </div>
             <div class="panel-content" id="panel-content"></div>
         </div>
-        <button type="button" id="force-panel-toggle" class="force-panel-toggle" aria-expanded="false" aria-controls="force-panel">路线筛选</button>
-        <button type="button" id="event-panel-toggle" class="event-panel-toggle" aria-expanded="false" aria-controls="event-panel">事件详情</button>
+        <button type="button" id="force-panel-toggle" class="force-panel-toggle" aria-expanded="false" aria-controls="force-panel" data-i18n="routesFilter">路线筛选</button>
+        <button type="button" id="event-panel-toggle" class="event-panel-toggle" aria-expanded="false" aria-controls="event-panel" data-i18n="detail">事件详情</button>
 
         <div id="stats-panel" class="stats-panel">
             <h4 data-i18n="statsTitle">长征统计</h4>

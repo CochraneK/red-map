@@ -210,6 +210,24 @@ def run(update=False, no_lighthouse=False):
                         failures.append(f"{name}: 缺少 {selector}")
                 if name == "en" and "lang=en" not in page.url:
                     failures.append("en: index-en.html 未落向 map.html?lang=en")
+                if name == "en":
+                    # Screen-reader / tooltip labels are not visible text nodes; v44 only counted text.
+                    cjk_labels = page.evaluate("""() => {
+                      const cjk = /[\\u4e00-\\u9fff]/;
+                      const bad = [];
+                      document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+                        if (cjk.test(el.getAttribute('aria-label') || '')) bad.push((el.id || el.className) + ':aria-label');
+                      });
+                      for (const id of ['memorial-toggle', 'force-panel-toggle', 'event-panel-toggle']) {
+                        const el = document.getElementById(id);
+                        if (el && cjk.test(el.textContent || '')) bad.push(id + ':text');
+                      }
+                      const collapse = document.getElementById('force-panel-collapse');
+                      if (collapse && cjk.test(collapse.title || '')) bad.push('force-panel-collapse:title');
+                      return bad;
+                    }""")
+                    if cjk_labels:
+                        failures.append("en: 控件无障碍标签仍为中文 " + ", ".join(cjk_labels))
                 if not page.locator(".leaflet-tile-loaded").count():
                     warnings.append(f"{name}: 底图瓦片未加载（网络/瓦片端点）；请人工确认不是空白地图")
             # 截图回归：先存当前，再与基线比对
