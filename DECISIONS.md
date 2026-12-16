@@ -113,3 +113,7 @@ Every `fetch()` of project data in `js/*.js` and `admin/admin.js` uses `cache: '
 ## Empty filter state clears special effects (v52)
 
 When the active filter set is empty, `js/app.js::renderEmptyState()` must clear every visual layer tied to the previously selected event, including calling `updateSpecialEffects(null)` so the effect circle, meeting flag and narrative banner do not linger. `browser_gate.py` verifies this contract by selecting a meeting event, calling `renderEmptyState()` and asserting those elements are removed. The current published dataset cannot reach an empty filter through the UI, so the probe exercises the contract directly.
+
+## Marker titles follow runtime language switches (v53)
+
+`js/app.js::reconcileMarkers()` must refresh each marker's native `title`/`alt` (tooltip and accessible name) whenever the computed marker title changes, including runtime `#lang-toggle` switches. Leaflet copies `options.title` only when an icon element is created and reuses the existing div on `setIcon()`, so updating `options.title` alone is not enough — the `title` attribute must also be written to the current icon element. `browser_gate.py` asserts the zh→en→zh marker title prefix for an event that has `titleEn`. Events without `titleEn` keep the Chinese title as an explicit data-translation gap.

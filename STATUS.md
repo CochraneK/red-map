@@ -531,3 +531,13 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **改动**：仅 `renderEmptyState()` 增加 `updateSpecialEffects(null)`（1 行，零史料、零数据表、零坐标、零来源变更）；`tools/browser_gate.py` 新增空状态特效探针：切到会师事件确认圈层/会师旗/横幅出现后调用 `renderEmptyState()`，断言三者全部撤下。旧代码下探针失败（circle=1, flag=1, bannerHidden=false），修复后通过。
 - **验收**：`python tools/pipeline.py` 五步全绿；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（Lighthouse 本机仍不可用，由 CI 覆盖）。
 - **未改变/仍待**：`PROVENANCE_STATUS.md` 无变化未动；空筛选在当前数据下不可直接触发，本次直接调用 `renderEmptyState()` 验证行为契约；剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。
+
+---
+
+## 2026-12-16 语言切换时同步 marker 标题与无障碍名（v53）
+
+- **问题**：`js/app.js::reconcileMarkers()` 只在首次创建 marker 时把 `title`/`alt`（悬停提示 + 读屏可访问名）写入 `L.marker` options；运行时切换语言走 `refreshAllMarkerIcons()` → `renderCurrentState()`，已存在的 marker 走更新分支。`refreshAllMarkerIcons()` 只把 `statusKey` 置 `refresh` 再 `setIcon()`，但 Leaflet 对 divIcon 会复用同一个 DOM 节点且不会重新读取 `options.title`，所以 `map.html` 切到英文后 441/441 个 marker 的 `title` 仍是中文；其中 174 条有 `titleEn`/英文回退的事件本应显示英文（`?lang=en` 首次加载时 CJK 标题为 267 条）。
+- **改动**（仅 `js/app.js`，无数据/史料/来源/坐标变更）：`reconcileMarkers()` 每次渲染都计算 `markerTitle`；对已存在 marker 若与记录的 `rec.title` 不同，先更新 `options.title/alt`，并在 `setIcon()` 之后把 `title` 写回图标元素（Leaflet 对 divIcon 复用节点不会重设）。标题拼接格式、事件 `titleEn` 回退规则与默认中文表现逐字不变。
+- **门禁**：`tools/browser_gate.py` 地图交互段新增语言切换探针：在 `?scope=all&evidence=all` 下选取带英文 `titleEn` 的事件，断言中文态 marker 标题前缀为中文标题；点击 `#lang-toggle` 后前缀变为 `titleEn` 且旧中文前缀不再存在；切回中文后恢复。修复前该探针失败（`afterEn: {zh: true, en: false}`）。
+- **验收**：`python tools/pipeline.py` 五步全绿；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，视觉差异在既有容差内；Lighthouse 本机仍不可用，由 CI 覆盖）。运行时实测：中文 441 条 CJK → 切英文后 267 条（与 `?lang=en` 首次加载一致）→ 切回中文 441 条；剩余 267 条中文标题来自缺 `titleEn` 的数据缺口。
+- **未改变/仍待**：史料、CSV、坐标、来源、证据等级未动；缺 `titleEn`/`descriptionEn` 属数据翻译缺口；剩余 40 条 `low` 线索、敌军/纪念设施坐标、OCR 地方志仍待史料。
