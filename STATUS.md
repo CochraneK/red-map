@@ -522,3 +522,12 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **未改变**：史料/CSV/坐标/来源/证据等级/页面标记与视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。
 - **验收**：`python tools/pipeline.py` 五步全绿；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（Lighthouse 本机仍不可用，同前由 CI 覆盖）。
 - **遗留/候选**：`js/app.js::renderEmptyState` 未调用 `updateSpecialEffects(null)`，潜在残留圈层/叙事横幅（当前数据下空结果不可达）；剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。
+
+---
+
+## 2026-12-16 空筛选状态清理叙事特效（v52）
+
+- **问题**：`js/app.js::renderEmptyState` 已清理路线、标记、标签、统计与事件面板，但未调用 `updateSpecialEffects(null)`；在会师/牺牲/诗句/敌军等带特效事件之后若筛选结果为空，特效圈层、会师旗与叙事横幅会残留在地图上。
+- **改动**：仅 `renderEmptyState()` 增加 `updateSpecialEffects(null)`（1 行，零史料、零数据表、零坐标、零来源变更）；`tools/browser_gate.py` 新增空状态特效探针：切到会师事件确认圈层/会师旗/横幅出现后调用 `renderEmptyState()`，断言三者全部撤下。旧代码下探针失败（circle=1, flag=1, bannerHidden=false），修复后通过。
+- **验收**：`python tools/pipeline.py` 五步全绿；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（Lighthouse 本机仍不可用，由 CI 覆盖）。
+- **未改变/仍待**：`PROVENANCE_STATUS.md` 无变化未动；空筛选在当前数据下不可直接触发，本次直接调用 `renderEmptyState()` 验证行为契约；剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。
