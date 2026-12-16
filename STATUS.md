@@ -549,3 +549,11 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **门禁**：`tools/browser_gate.py` 地图交互段新增深链范围探针：取一条「核心范围内且 `high`」的星火事件与一条「核心范围外」的星火事件，分别以 `#event=` 与 `?event=` 打开，断言前者保持 `scope=core`、`evidence=verified` 且事件在可见集内，后者仍放宽到 `scope=all` 且事件可见。修复前探针报两条失败（hash/query 均为 `scope: all`）。
 - **验收**：`python tools/pipeline.py` 五步全绿（events=550 等计数不变）；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，视觉差异在既有容差内；Lighthouse 本机仍不可用，由 CI 覆盖）。运行时实测：`#event=ev_qy_192707` 与 `?event=ev_qy_192707` 均为 `scope=core`、441 节点（修复前 510）；`#event=japan_19310918_mukden` 仍为 `scope=all`、510 节点；时间轴两次 `prev` 后后退一次，URL、scope 与事件索引恢复一致（修复前后退一次即变 `all`、索引错位）。
 - **未改变/仍待**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。遗留候选：浏览器后退到**无查询参数**的初始 URL 时 `applyQueryState()` 直接返回 `false`，界面仍停在上一事件（URL 与视图状态不一致，属独立问题）；剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。
+
+## 2026-12-16 后退到无参数 URL 时还原默认视图（v55）
+
+- **问题**：`js/app.js::applyQueryState()` 在 URL 不含 `event/scope/evidence/force` 时直接 `return false`，`popstate` 因而跳过渲染。默认进入 `map.html` 后若第一步操作是时间轴上一步/下一步（`pushState` 写入 `?event=...`），浏览器的初始历史项仍是无参数 `map.html`；按后退回到该 URL 时 URL 已干净，但界面仍停在上一事件（示例：默认「海南岛解放二十三年红旗不倒」→ `prev` 到「两广纵队参加淮海战役」→ 后退后标题仍为「两广纵队参加淮海战役」）。同理，后退到带 `?lang=en` 的无状态 URL 时筛选与事件也不归位。
+- **改动**（仅 `js/app.js`，零史料/数据表/坐标/来源/证据等级变更）：`applyQueryState()` 对无状态参数 URL 不再直接返回，而是把 `scopeMode` 归位 `core`、`evidenceMode` 归位 `verified`、`activeForces` 归位全部 force，重建可见集并同步筛选按钮，再把当前事件定位到默认末条（最新事件）；若 URL 同时带 `#event=`/`#place=` 地名深链，则归位默认筛选后调用 `applyHashEvent()` 重新放宽范围并定位，不冲掉深链目标。带状态参数的分享 URL 与 `?scope=all&evidence=all` 行为不变。
+- **门禁**：`tools/browser_gate.py` 地图交互段新增探针：打开裸 `map.html` 记录默认面板标题/范围/证据/路线数，点击 `#prev-btn` 确认已 `pushState` 且标题变化，`go_back()` 后断言 URL 无查询参数且上述四项全部回到默认。旧代码下探针失败（标题停在「两广纵队参加淮海战役」），修复后通过。
+- **验收**：`python tools/pipeline.py` 五步全绿（events=550 等计数不变）；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，视觉差异在既有容差内；Lighthouse 本机仍不可用，由 CI 覆盖）。
+- **未改变/仍待**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。

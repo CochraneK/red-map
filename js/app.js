@@ -522,7 +522,34 @@ function bindHashNavigation() {
 /* URL 即状态：?event=&scope=&evidence=&force=&person= 可分享、可后退 */
 function applyQueryState() {
   const qs = new URLSearchParams(window.location.search);
-  if (!qs.has('event') && !qs.has('scope') && !qs.has('evidence') && !qs.has('force')) return false;
+  const hasStateParams = qs.has('event') || qs.has('scope') || qs.has('evidence') || qs.has('force');
+  if (!hasStateParams) {
+    // A bare map.html (possibly only ?lang=) is the initial default view. After the
+    // first pushState, history holds this entry, so pressing Back lands here: restore
+    // defaults instead of leaving the previous filtered/selected view on screen.
+    let reset = false;
+    if (scopeMode !== 'core') { scopeMode = 'core'; reset = true; }
+    if (evidenceMode !== 'verified') { evidenceMode = 'verified'; reset = true; }
+    const allForceIds = (marchData?.subjects || []).filter(s => s.type === 'force').map(s => s.id);
+    if (allForceIds.length && (activeForces.size !== allForceIds.length || allForceIds.some(id => !activeForces.has(id)))) {
+      activeForces = new Set(allForceIds);
+      reset = true;
+    }
+    if (reset) {
+      rebuildVisibleEvents(null);
+      syncMapFilterButtons();
+    }
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    if (hashParams.has('event') || hashParams.has('place')) {
+      // 裸 URL 但带事件/地名 hash 深链（如 #event=范围外事件）：先归位默认筛选，
+      // 再由 hash 目标自行放宽范围并定位，不能把深链目标冲掉。
+      if (applyHashEvent()) reset = true;
+    } else {
+      const defaultIdx = Math.max(0, sortedEvents.length - 1);
+      if (currentSortedIndex !== defaultIdx) { currentSortedIndex = defaultIdx; reset = true; }
+    }
+    return reset;
+  }
   let changed = false;
   let target = null;
   const scope = qs.get('scope');

@@ -395,6 +395,32 @@ def run(update=False, no_lighthouse=False):
                     })""", deep_ids['outside'])
                     if not (got['scope'] == 'all' and got['has']):
                         failures.append(f"map: 深链到核心范围外的星火事件未放宽到 all：{got}")
+                # 首次 pushState 之后按后退会回到无参数 map.html：必须还原默认视图而非停留在旧事件
+                page.goto(f"{base_url}/map.html", wait_until="domcontentloaded")
+                wait_map_ready(page)
+                snap_js = """() => ({
+                  title: (document.getElementById('panel-title') || {}).textContent || '',
+                  scope: window.marchMap.scopeMode(),
+                  evidence: window.marchMap.evidenceMode(),
+                  forces: window.marchMap.activeForces().length,
+                  search: location.search
+                })"""
+                initial = page.evaluate(snap_js)
+                page.locator("#prev-btn").click()
+                try:
+                    page.wait_for_function("() => location.search.includes('event=')", timeout=8000)
+                except Exception:
+                    pass
+                after_step = page.evaluate(snap_js)
+                page.go_back()
+                page.wait_for_timeout(700)
+                after_back = page.evaluate(snap_js)
+                if 'event=' not in after_step['search'] or after_step['title'] == initial['title']:
+                    failures.append(f"map: 后退默认视图探针前置条件不成立：{initial} -> {after_step}")
+                elif (after_back['search'] != initial['search'] or after_back['title'] != initial['title']
+                      or after_back['scope'] != initial['scope'] or after_back['evidence'] != initial['evidence']
+                      or after_back['forces'] != initial['forces']):
+                    failures.append(f"map: 后退回到无参数 URL 未还原默认视图：{initial} -> {after_back}")
         page.close()
         # The local editor must round-trip all source cells, including disabled records.
         admin = browser.new_page()
