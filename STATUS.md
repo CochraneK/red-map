@@ -512,3 +512,13 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **门禁**：`tools/browser_gate.py` 新增人物卡嵌套控件探针，以 `scrollIntoView('#persons')` 调用计数断言：点击/键盘激活「复制引用」不跳转；点击英烈墙肖像只开灯箱不跳转；点击人物卡主体仍跳转。已实测旧代码下该探针失败（列出三条劫持）、新代码下通过。
 - **验收**：`python tools/pipeline.py` 全绿；`unittest` 17/17；`browser_gate.py` 5 页通过（截图基线未重拍，视觉差异为 0；Lighthouse 本机仍因缺 npx WARN 跳过，由 CI 覆盖）。
 - **未改变/仍待**：史料、CSV、坐标、来源优先级均未动；`js/museum.js::loadVariantGroups` 仍用 `cache:'no-store'`（与 v46 的 `no-cache` 口径不一致，留待后续单列）；剩余 40 条 `low` 线索、敌军/纪念设施坐标、OCR 地方志仍待史料。
+
+---
+
+## 2026-12-16 前端数据请求缓存策略统一（v51）
+
+- **问题**：v46 决定项目数据请求统一 `cache:'no-cache'`（ETag 304 重验证），但 `js/museum.js::loadVariantGroups` 仍为 `cache:'no-store'`（v50 记录的遗留项），导致该请求每次都绕过缓存重下且与其余页面策略不一致。
+- **改动**：仅将 `js/museum.js` 该处 `no-store` 改为 `no-cache`；`tests/test_rules.py` 新增 `CachePolicyTests`，静态扫描 `js/` 与 `admin/` 所有 `fetch(` 行，要求均含 `no-cache` 且不得出现 `no-store`（测试 17 → 18）。
+- **未改变**：史料/CSV/坐标/来源/证据等级/页面标记与视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。
+- **验收**：`python tools/pipeline.py` 五步全绿；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（Lighthouse 本机仍不可用，同前由 CI 覆盖）。
+- **遗留/候选**：`js/app.js::renderEmptyState` 未调用 `updateSpecialEffects(null)`，潜在残留圈层/叙事横幅（当前数据下空结果不可达）；剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。
