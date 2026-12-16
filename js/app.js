@@ -73,6 +73,11 @@ const UI = {
     placeResults: '处相关地点', placeNoResult: '未找到匹配地名', placeDisambig: '同名消歧',
     placeModern: '今属', placeHistorical: '旧称', placeEvents: '相关事件',
     placeOpen: '展开地名检索', placeClose: '收起地名检索',
+    forceCollapse: '折叠路线面板', forceExpand: '展开路线面板', routesFilter: '路线筛选',
+    filterScope: '时空范围', filterEvidence: '证据层级',
+    timelineLabel: '事件时间轴', playLabel: '播放时间轴', speedLabel: '播放速度',
+    closeLabel: '关闭', detailCloseLabel: '关闭事件详情',
+    memorialToggle: '◈ 烈士纪念设施', memorialMissing: '◈ 纪念设施数据缺失',
     noEvents: '当前筛选没有事件', emptyHint: '请放宽时空范围或证据层级后重试。'
   },
   en: {
@@ -94,7 +99,12 @@ const UI = {
     placeSearch: 'Place search', placeSearchPlaceholder: 'Type a place, e.g. Lianghekou / Laoshanjie',
     placeResults: 'matching places', placeNoResult: 'No matching place found', placeDisambig: 'Disambiguation',
     placeModern: 'Modern', placeHistorical: 'Historical', placeEvents: 'events',
-    placeOpen: 'Open place search', placeClose: 'Collapse place search'
+    placeOpen: 'Open place search', placeClose: 'Collapse place search',
+    forceCollapse: 'Collapse route panel', forceExpand: 'Expand route panel', routesFilter: 'Route filter',
+    filterScope: 'Time & space range', filterEvidence: 'Evidence level',
+    timelineLabel: 'Event timeline', playLabel: 'Play timeline', speedLabel: 'Playback speed',
+    closeLabel: 'Close', detailCloseLabel: 'Close event details',
+    memorialToggle: '◈ Memorial sites', memorialMissing: '◈ Memorial data unavailable'
   }
 };
 
@@ -472,7 +482,7 @@ function bindPanelClose() {
     const folded = forcePanel?.classList.toggle('folded');
     collapse.setAttribute('aria-expanded', String(!folded));
     collapse.textContent = folded ? '+' : '−';
-    collapse.title = folded ? '展开路线面板' : '折叠路线面板';
+    collapse.title = t(folded ? 'forceExpand' : 'forceCollapse');
     // 折叠后地图视野重新避开浮层
     if (!folded) fitAllEvents();
   });
@@ -744,6 +754,11 @@ function focusPlace(placeName) {
 function applyLanguage() {
   document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  const collapse = document.getElementById('force-panel-collapse');
+  if (collapse) collapse.title = t(collapse.getAttribute('aria-expanded') === 'false' ? 'forceExpand' : 'forceCollapse');
+  const memorialBtn = document.getElementById('memorial-toggle');
+  if (memorialBtn) memorialBtn.textContent = t(memorialBtn.dataset.state === 'missing' ? 'memorialMissing' : 'memorialToggle');
   document.title = t('appTitle');
   const btn = document.getElementById('lang-toggle'); if (btn) btn.textContent = t('langBtn');
   // index-en.html carries Chinese fallback tooltips; translate them here without touching HTML structure.
@@ -756,9 +771,9 @@ function applyLanguage() {
 function bindPlaybackA11y() {
   const play = document.getElementById('play-btn');
   const slider = document.getElementById('timeline-slider');
-  if (play) { play.setAttribute('aria-label', '播放时间轴'); play.setAttribute('aria-pressed', 'false'); }
+  if (play) { play.setAttribute('aria-label', t('playLabel')); play.setAttribute('aria-pressed', 'false'); }
   if (slider) {
-    slider.setAttribute('aria-label', '事件时间轴');
+    slider.setAttribute('aria-label', t('timelineLabel'));
     slider.setAttribute('aria-describedby', 'timeline-progress');
   }
   if (!document.getElementById('timeline-progress')) {
@@ -1366,7 +1381,8 @@ async function initMemorialLayer() {
     memorialData = await res.json();
   } catch (err) {
     btn.disabled = true;
-    btn.textContent = '◈ 纪念设施数据缺失';
+    btn.dataset.state = 'missing';
+    btn.textContent = t('memorialMissing');
     return;
   }
   btn.addEventListener('click', ev => {
@@ -1397,7 +1413,7 @@ function showMemorialLayer() {
     const name = currentLang === 'en' ? (p.nameEn || p.name) : p.name;
     const lines = [
       `<strong>${escapeHTML(name)}</strong>`,
-      `<div class="memorial-pop-loc">${escapeHTML(currentLang === 'en' ? (p.location || '') : (p.location || ''))}</div>`,
+      `<div class="memorial-pop-loc">${escapeHTML(p.location || '')}</div>`,
       `<div class="memorial-pop-meta">${escapeHTML(p.nationalList || '')} · ${escapeHTML(p.related || '')}</div>`,
       `<div class="memorial-pop-note">${escapeHTML(p.precision || '')}</div>`
     ];

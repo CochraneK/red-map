@@ -153,3 +153,9 @@ Do not rely on chat history as project state; update Git before handing off.
 - **Gate**: `browser_gate.py --update` is rejected when `CI` is set; `check_gazetteer_integrity` explicitly requires every enabled event `locationName` to exist in `gazetteer.csv`.
 - **Tests/validation**: `unittest` is now 17/17; `python tools/pipeline.py` and `browser_gate.py` (5 pages) are green. Local Lighthouse remains unavailable because `npx` invocation is blocked by the machine's security policy; do not bypass it. CI still runs the Lighthouse step.
 - **Data boundary**: remaining 40 `low` clues, enemy/memorial coordinate precision, and OCR/local gazetteer sourcing require new source material and were intentionally not fabricated.
+
+## 2026-12-16 update — map chrome labels i18n + EN label gate (v49)
+
+- Map-page control labels are single-sourced from `UI.zh` / `UI.en` in `js/app.js`: `data-i18n` for text, `data-i18n-aria` for `aria-label`; `applyLanguage()` also refreshes the `#force-panel-collapse` title and `#memorial-toggle` text (`dataset.state='missing'` when memorial data fails). Add UI keys instead of hardcoding labels in handlers or static HTML.
+- `browser_gate.py` EN rendering now fails when `[data-i18n-aria]` labels, `#memorial-toggle`, the two mobile toggles or the collapse title contain CJK. Shared site nav and the motion-toggle shell control remain Chinese by v34/v44 decision.
+- No data/source/coordinate/certainty changes; pipeline, 17 unit tests and browser gate (5 pages) are green.
