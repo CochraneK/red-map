@@ -901,15 +901,25 @@ function reconcileMarkers(events, latestByForce) {
     const adjusted = offsetCoordinates(coords, count);
     const status = markerStatus(event, latestByForce);
     const force = getSubject(event.forceId) || {};
+    const markerTitle = `${getEventTitle(event)}｜${getDisplayDate(event)}｜${getSubjectName(force)}`;
     if (!markerById.has(event.id)) {
-      const markerTitle = `${getEventTitle(event)}｜${getDisplayDate(event)}｜${getSubjectName(force)}`;
       const marker = L.marker(adjusted, { icon:makeEventIcon(event, force, status), zIndexOffset:status.zIndex, title:markerTitle, alt:markerTitle, keyboard:true }).addTo(map).bindPopup(getPopupHTML(event, force), { className:'mono-popup' });
       marker.on('click', () => { currentSortedIndex = event._globalOrder - 1; renderCurrentState(false); marker.openPopup(); });
-      markerById.set(event.id, { marker, statusKey:status.key });
+      markerById.set(event.id, { marker, statusKey:status.key, title:markerTitle });
     } else {
       const rec = markerById.get(event.id);
       rec.marker.setLatLng(adjusted); rec.marker.setZIndexOffset(status.zIndex);
+      // Leaflet only copies options.title/alt onto the icon element when the icon is created,
+      // so a language switch must refresh them explicitly or the tooltip/accessible name stays stale.
+      const titleChanged = rec.title !== markerTitle;
+      if (titleChanged) {
+        rec.marker.options.title = markerTitle;
+        rec.marker.options.alt = markerTitle;
+        rec.title = markerTitle;
+      }
       if (rec.statusKey !== status.key) { rec.marker.setIcon(makeEventIcon(event, force, status)); rec.statusKey = status.key; }
+      // Leaflet reuses the existing div icon on setIcon and never re-applies options.title there.
+      if (titleChanged) rec.marker.getElement()?.setAttribute('title', markerTitle);
       rec.marker.setPopupContent(getPopupHTML(event, force));
     }
   });

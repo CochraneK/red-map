@@ -306,6 +306,32 @@ def run(update=False, no_lighthouse=False):
                 )
                 if not sizes or sizes.get("scope") != "all" or sizes.get("visible") != sizes.get("all"):
                     failures.append(f"map: ?scope=all&evidence=all 未重建可见事件集：{sizes}")
+                # 语言切换后 marker 的 title/无障碍名必须同步（Leaflet 只在创建图标时复制 options.title）
+                lang_probe = page.evaluate("""() => {
+                  const cjk = /[\\u4e00-\\u9fff]/;
+                  const visible = window.marchMap.sortedEvents();
+                  const pick = visible.find(e => e.titleEn && !cjk.test(e.titleEn) && e.title && !e.titleEn.includes(e.title));
+                  if (!pick) return { error: '未找到带英文标题的事件' };
+                  const titles = () => [...document.querySelectorAll('.event-marker-wrapper')].map(el => el.getAttribute('title') || '');
+                  const has = (prefix) => titles().some(t => t.startsWith(prefix + '｜'));
+                  const toggle = document.getElementById('lang-toggle');
+                  const snap = () => ({ zh: has(pick.title), en: has(pick.titleEn), lang: document.documentElement.lang });
+                  const before = snap();
+                  toggle.click();
+                  const afterEn = snap();
+                  toggle.click();
+                  const afterZh = snap();
+                  return { id: pick.id, before, afterEn, afterZh };
+                }""")
+                if lang_probe.get('error'):
+                    failures.append(f"map: 语言切换 marker 标题探针无法执行：{lang_probe['error']}")
+                else:
+                    if not (lang_probe['before']['zh'] and not lang_probe['before']['en']):
+                        failures.append(f"map: 中文态 marker 标题不符预期：{lang_probe}")
+                    if not (lang_probe['afterEn']['lang'] == 'en' and lang_probe['afterEn']['en'] and not lang_probe['afterEn']['zh']):
+                        failures.append(f"map: 切换英文后 marker 标题未同步：{lang_probe}")
+                    if not (lang_probe['afterZh']['lang'].startswith('zh') and lang_probe['afterZh']['zh'] and not lang_probe['afterZh']['en']):
+                        failures.append(f"map: 切回中文后 marker 标题未同步：{lang_probe}")
                 # 空状态必须撤下当前会师事件的圈层、会师旗与叙事横幅
                 probe = page.evaluate("""() => {
                   if (typeof window.renderEmptyState !== 'function') return { error: 'renderEmptyState 未暴露' };

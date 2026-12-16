@@ -178,3 +178,8 @@ Do not rely on chat history as project state; update Git before handing off.
 - `tools/browser_gate.py` adds an empty-state probe: after selecting a 会师 event (verifies circle/flag/banner appear), it calls `renderEmptyState()` and asserts all three are cleared. Failed on old code (circle=1, flag=1, bannerHidden=false), passes after the fix.
 - No data/source/coordinate/certainty/baseline changes; `python tools/pipeline.py`, unit tests (18/18) and `browser_gate.py --no-lighthouse` (5 pages) are green. `PROVENANCE_STATUS.md` unchanged. Empty filter remains unreachable via UI with current data; probe tests the contract directly.
 
+## 2026-12-16 update — marker tooltips follow language switches (v53)
+
+- `js/app.js::reconcileMarkers()` now recomputes the marker title on every render and, for existing markers, updates `options.title`/`alt` and writes `title` onto the (possibly reused) div icon element after `setIcon()`. Previously Leaflet never re-applied the title, so toggling `#lang-toggle` left every marker title/accessible name in the previous language (441/441 CJK after switching to EN; now 267, matching a fresh `?lang=en` load — the rest lack `titleEn` in the data).
+- `tools/browser_gate.py` adds a language-toggle probe on the map interaction page: zh marker title prefix → click `#lang-toggle` → `titleEn` prefix and no old Chinese prefix → toggle back → Chinese prefix restored. Failed before the fix (`afterEn: {zh: true, en: false}`).
+- No data/source/coordinate/certainty/baseline changes; `pipeline.py`, 18 unit tests and `browser_gate.py --no-lighthouse` (5 pages) are green. `PROVENANCE_STATUS.md` unchanged. Remaining CJK marker titles are events missing `titleEn` (data translation gap).
