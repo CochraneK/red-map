@@ -105,3 +105,7 @@ Map-page control text and `aria-label`s (filters, timeline/playback, place searc
 ## Clickable cards must not swallow nested controls (v50)
 
 A card that is clickable as a whole (museum person catalog cards `[data-catalog-person]`, martyr-wall portrait cards `[data-person-jump]`) must ignore events that originate from a nested interactive element (`button`, `a`, the lightbox image `[data-lightbox-src]`). Click handlers return early for those origins and keydown handlers act only when `event.target === card`, so the nested control keeps its own mouse/keyboard behaviour while the card body still calls `jumpToPerson`. `browser_gate.py` asserts both directions with a museum interaction probe.
+
+## Single cache policy for project data fetches (v51)
+
+Every `fetch()` of project data in `js/*.js` and `admin/admin.js` uses `cache: 'no-cache'` (ETag/Last-Modified revalidation); `no-store` is not an allowed alternative. `js/museum.js::loadVariantGroups` was the last `no-store` holdout and was aligned in v51; `tests/test_rules.py::CachePolicyTests` scans all browser scripts statically so a new `no-store` or un-cached data fetch fails the suite.

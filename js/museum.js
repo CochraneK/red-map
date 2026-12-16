@@ -621,7 +621,7 @@ let variantIndex = new Map();
 
 function loadVariantGroups() {
   if (variantGroups.length) return;
-  fetch('data/variant_groups.json', { cache: 'no-store' })
+  fetch('data/variant_groups.json', { cache: 'no-cache' })
     .then(r => r.ok ? r.json() : { groups: [] })
     .then(data => {
       variantGroups = data.groups || [];

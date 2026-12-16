@@ -165,3 +165,10 @@ Do not rely on chat history as project state; update Git before handing off.
 - `js/museum.js`: `bindCatalogCards()` and `renderMartyrWall()` no longer let a whole-card click/keydown hijack nested controls (the "复制引用" button and portrait/lightbox images). Card-body click and Enter/Space on the focused card still call `jumpToPerson`.
 - `tools/browser_gate.py` adds a museum interaction probe: it counts `#persons` `scrollIntoView` calls to prove copy-citation (mouse + Enter), portrait lightbox clicks are not hijacked, and a card-body click still jumps.
 - No data/source/coordinate/certainty/baseline changes; pipeline, 17 unit tests and browser gate (5 pages) are green. Known leftover: `js/museum.js::loadVariantGroups` still fetches with `cache:'no-store'` while v46 decided `no-cache`.
+
+## 2026-12-16 update — single cache policy for data fetches (v51)
+
+- `js/museum.js::loadVariantGroups` switched from `cache:'no-store'` to `cache:'no-cache'`, closing the last v46 cache-policy holdout in project browser scripts (`js/*.js`, `admin/admin.js` all revalidate via ETag/304 now).
+- `tests/test_rules.py::CachePolicyTests` statically asserts every `fetch(` line in `js/` and `admin/` carries `no-cache` and never `no-store`; unit tests 17→18.
+- No data/source/coordinate/certainty/baseline changes; `pipeline.py`, 18 unit tests and `browser_gate.py` (5 pages) are green. `PROVENANCE_STATUS.md` unchanged. Still latent (not reachable with current data): `renderEmptyState()` does not clear the special-effects circle/banner — candidate for a future small fix.
+

@@ -292,5 +292,23 @@ class ImportSourcedJsonTests(unittest.TestCase):
         self.assertEqual((self.dir / "sources.csv").read_bytes(), before)
 
 
+class CachePolicyTests(unittest.TestCase):
+    """v46 decision: project data fetches revalidate with 'no-cache', never 'no-store'."""
+
+    def test_data_fetches_use_revalidation_not_no_store(self) -> None:
+        offenders = []
+        checked = 0
+        for folder in ("js", "admin"):
+            for path in sorted((ROOT / folder).glob("*.js")):
+                for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    if "fetch(" not in line:
+                        continue
+                    checked += 1
+                    if "no-store" in line or "no-cache" not in line:
+                        offenders.append(f"{path.relative_to(ROOT)}:{lineno}: {line.strip()}")
+        self.assertGreater(checked, 0)
+        self.assertEqual([], offenders)
+
+
 if __name__ == "__main__":
     unittest.main()
