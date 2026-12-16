@@ -363,6 +363,38 @@ def run(update=False, no_lighthouse=False):
                         failures.append(f"map: 会师特效未按预期出现，空状态探针前提不成立：{b}")
                     if a['circle'] or a['flag'] or not a['bannerHidden']:
                         failures.append(f"map: 空状态未清理叙事特效：{a}")
+                # 深链到“默认核心范围已包含”的星火事件（琼崖/西路军/抗联/东江）不得把范围强切成 all
+                deep_ids = page.evaluate("""() => {
+                  const core = ['red_west_route','spark_qiongya','spark_dongbei','spark_dongjiang'];
+                  const evs = window.marchMap.allEvents();
+                  const inside = evs.find(e => e.layer === 'spark_march' && core.includes(e.forceId) && e.certainty === 'high');
+                  const outside = evs.find(e => e.layer === 'spark_march' && !core.includes(e.forceId));
+                  return { inside: inside && inside.id, outside: outside && outside.id };
+                }""")
+                if not deep_ids.get('inside') or not deep_ids.get('outside'):
+                    failures.append(f"map: 缺少用于深链范围探针的星火事件：{deep_ids}")
+                else:
+                    for label, url in (
+                        ("hash", f"{base_url}/map.html#event={deep_ids['inside']}"),
+                        ("query", f"{base_url}/map.html?event={deep_ids['inside']}"),
+                    ):
+                        page.goto(url, wait_until="domcontentloaded")
+                        wait_map_ready(page)
+                        got = page.evaluate("""(id) => ({
+                          scope: window.marchMap.scopeMode(),
+                          evidence: window.marchMap.evidenceMode(),
+                          has: window.marchMap.sortedEvents().some(e => e.id === id)
+                        })""", deep_ids['inside'])
+                        if not (got['scope'] == 'core' and got['evidence'] == 'verified' and got['has']):
+                            failures.append(f"map: {label} 深链到核心范围内的星火事件被错误放宽：{got}")
+                    page.goto(f"{base_url}/map.html#event={deep_ids['outside']}", wait_until="domcontentloaded")
+                    wait_map_ready(page)
+                    got = page.evaluate("""(id) => ({
+                      scope: window.marchMap.scopeMode(),
+                      has: window.marchMap.sortedEvents().some(e => e.id === id)
+                    })""", deep_ids['outside'])
+                    if not (got['scope'] == 'all' and got['has']):
+                        failures.append(f"map: 深链到核心范围外的星火事件未放宽到 all：{got}")
         page.close()
         # The local editor must round-trip all source cells, including disabled records.
         admin = browser.new_page()

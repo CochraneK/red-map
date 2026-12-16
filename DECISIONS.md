@@ -117,3 +117,7 @@ When the active filter set is empty, `js/app.js::renderEmptyState()` must clear 
 ## Marker titles follow runtime language switches (v53)
 
 `js/app.js::reconcileMarkers()` must refresh each marker's native `title`/`alt` (tooltip and accessible name) whenever the computed marker title changes, including runtime `#lang-toggle` switches. Leaflet copies `options.title` only when an icon element is created and reuses the existing div on `setIcon()`, so updating `options.title` alone is not enough — the `title` attribute must also be written to the current icon element. `browser_gate.py` asserts the zh→en→zh marker title prefix for an event that has `titleEn`. Events without `titleEn` keep the Chinese title as an explicit data-translation gap.
+
+## Core scope has one definition (v54)
+
+The default core scope is exactly `layer === 'march'` plus `spark_march` events of the four named spark columns (`red_west_route`, `spark_qiongya`, `spark_dongbei`, `spark_dongjiang`), defined once as `isInCoreScope(event)` in `js/app.js`. Every path that decides whether a target event needs the scope relaxed to `all` — list filtering, `?event=` query state and `popstate`, `#event=` hash deep links, place-search jumps — and the hidden-clue count must call that predicate; do not test `layer === 'march'` directly. Deep links to events outside the core scope still relax to `scope=all` so the target stays reachable. `browser_gate.py` asserts both directions (core-spark stays `core`; out-of-core spark relaxes to `all`).

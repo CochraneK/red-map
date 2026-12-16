@@ -541,3 +541,11 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **门禁**：`tools/browser_gate.py` 地图交互段新增语言切换探针：在 `?scope=all&evidence=all` 下选取带英文 `titleEn` 的事件，断言中文态 marker 标题前缀为中文标题；点击 `#lang-toggle` 后前缀变为 `titleEn` 且旧中文前缀不再存在；切回中文后恢复。修复前该探针失败（`afterEn: {zh: true, en: false}`）。
 - **验收**：`python tools/pipeline.py` 五步全绿；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，视觉差异在既有容差内；Lighthouse 本机仍不可用，由 CI 覆盖）。运行时实测：中文 441 条 CJK → 切英文后 267 条（与 `?lang=en` 首次加载一致）→ 切回中文 441 条；剩余 267 条中文标题来自缺 `titleEn` 的数据缺口。
 - **未改变/仍待**：史料、CSV、坐标、来源、证据等级未动；缺 `titleEn`/`descriptionEn` 属数据翻译缺口；剩余 40 条 `low` 线索、敌军/纪念设施坐标、OCR 地方志仍待史料。
+
+## 2026-12-16 深链与范围判定统一到核心范围定义（v54）
+
+- **问题**：`eventPassesFilters()` 把默认「核心长征」范围定义为「`march` 层 + 四支点名星火纵队（红西路军/琼崖/抗联/东江，`spark_march`，共 55 条）」，但 `applyQueryState()`（`?event=` 及 `popstate` 前进/后退）、`applyHashEvent()`（`#event=` 深链）、`focusPlace()`（地名检索跳转）各自写死「`scope=core` 且 `layer !== 'march'` 就放宽到 `all`」，`updateFilterSummary()` 的隐藏待证线索计数也只按 `layer === 'march'`。结果：从博物馆/探索页点进这些星火事件的深链（`map.html#event=ev_qy_192707` 或 `?event=...`）会把范围切到「全域星火」（441 → 510 节点）；时间轴翻页后按浏览器后退回到这类事件时同样被放宽，与 URL 里的 `scope=core` 矛盾且事件索引错位；地名检索目标落在这四支纵队时也会被放大范围。
+- **改动**（仅 `js/app.js`，零史料/数据表/坐标/来源/证据等级变更）：新增 `isInCoreScope(event)` 作为核心范围的唯一定义；`eventPassesFilters()`、`applyQueryState()`、`applyHashEvent()`、`focusPlace()` 的放宽判断与 `updateFilterSummary()` 的 `hiddenLow` 计数统一调用它。核心范围外的事件（陕北红/红二十五军/日军等 `spark_march`、`theme_stat`、`historiography`）深链时仍照旧放宽到 `all`；证据等级放宽规则不变。`hiddenLow` 仅口径对齐（当前 40 条 `low` 全在 `march` 层，显示数值不变）。
+- **门禁**：`tools/browser_gate.py` 地图交互段新增深链范围探针：取一条「核心范围内且 `high`」的星火事件与一条「核心范围外」的星火事件，分别以 `#event=` 与 `?event=` 打开，断言前者保持 `scope=core`、`evidence=verified` 且事件在可见集内，后者仍放宽到 `scope=all` 且事件可见。修复前探针报两条失败（hash/query 均为 `scope: all`）。
+- **验收**：`python tools/pipeline.py` 五步全绿（events=550 等计数不变）；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，视觉差异在既有容差内；Lighthouse 本机仍不可用，由 CI 覆盖）。运行时实测：`#event=ev_qy_192707` 与 `?event=ev_qy_192707` 均为 `scope=core`、441 节点（修复前 510）；`#event=japan_19310918_mukden` 仍为 `scope=all`、510 节点；时间轴两次 `prev` 后后退一次，URL、scope 与事件索引恢复一致（修复前后退一次即变 `all`、索引错位）。
+- **未改变/仍待**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。遗留候选：浏览器后退到**无查询参数**的初始 URL 时 `applyQueryState()` 直接返回 `false`，界面仍停在上一事件（URL 与视图状态不一致，属独立问题）；剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。

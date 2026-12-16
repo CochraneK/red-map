@@ -230,12 +230,15 @@ function prepareData() {
 
 // 默认视图里要可见的“星火”纵队（汤老师点名的四支）。其余 spark_march 早期事件仍归全域。
 const CORE_SPARK_FORCES = new Set(['red_west_route','spark_qiongya','spark_dongbei','spark_dongjiang']);
+// Single definition of "visible in the default core scope": main march layer plus the
+// four spark columns. Deep links / place jumps / filter summary must use this too, or
+// they would wrongly force a core-scope event into ?scope=all.
+function isInCoreScope(event) {
+  const layer = event?.layer || 'march';
+  return layer === 'march' || (layer === 'spark_march' && CORE_SPARK_FORCES.has(event.forceId));
+}
 function eventPassesFilters(e) {
-  if (scopeMode === 'core') {
-    const layer = e.layer || 'march';
-    const isCore = layer === 'march' || (layer === 'spark_march' && CORE_SPARK_FORCES.has(e.forceId));
-    if (!isCore) return false;
-  }
+  if (scopeMode === 'core' && !isInCoreScope(e)) return false;
   const cert = String(e.certainty || 'medium').toLowerCase();
   if (evidenceMode === 'high' && cert !== 'high') return false;
   if (evidenceMode === 'verified' && cert === 'low') return false;
@@ -302,7 +305,7 @@ function updateFilterSummary() {
   const el = document.getElementById('map-filter-summary');
   if (!el) return;
   const hiddenLow = evidenceMode === 'verified'
-    ? allNormalizedEvents.filter(e => (scopeMode === 'all' || e.layer === 'march') && e.certainty === 'low').length
+    ? allNormalizedEvents.filter(e => (scopeMode === 'all' || isInCoreScope(e)) && e.certainty === 'low').length
     : 0;
   const coreSpark = scopeMode === 'core' ? sortedEvents.filter(e => CORE_SPARK_FORCES.has(e.forceId)).length : 0;
   const sparkNote = coreSpark ? (currentLang === 'en' ? ` · incl. ${coreSpark} sparks` : ` · 含星火 ${coreSpark}`) : '';
@@ -535,7 +538,7 @@ function applyQueryState() {
   if (eventId && allNormalizedEvents.length) {
     target = allNormalizedEvents.find(e => e.id === eventId) || null;
     if (target) {
-      if (scopeMode === 'core' && (target.layer || 'march') !== 'march') { scopeMode = 'all'; changed = true; }
+      if (scopeMode === 'core' && !isInCoreScope(target)) { scopeMode = 'all'; changed = true; }
       if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
       else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
       changed = true;
@@ -608,7 +611,7 @@ function applyHashEvent() {
   if (!target) return false;
   // 若目标事件在当前滤镜之外，自动放宽模式确保可达
   let changed = false;
-  if (scopeMode === 'core' && (target.layer || 'march') !== 'march') { scopeMode = 'all'; changed = true; }
+  if (scopeMode === 'core' && !isInCoreScope(target)) { scopeMode = 'all'; changed = true; }
   if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
   else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
   if (changed) { syncMapFilterButtons(); rebuildVisibleEvents(target.id); }
@@ -722,7 +725,7 @@ function focusPlace(placeName) {
 
   // 若目标不在当前筛选内，自动放宽到可见
   if (!eventPassesFilters(target)) {
-    if (scopeMode === 'core' && (target.layer || 'march') !== 'march') scopeMode = 'all';
+    if (scopeMode === 'core' && !isInCoreScope(target)) scopeMode = 'all';
     if (evidenceMode === 'high' || (evidenceMode === 'verified' && target.certainty === 'low')) {
       evidenceMode = target.certainty === 'low' ? 'all' : 'verified';
     }
