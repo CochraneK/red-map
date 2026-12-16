@@ -159,3 +159,9 @@ Do not rely on chat history as project state; update Git before handing off.
 - Map-page control labels are single-sourced from `UI.zh` / `UI.en` in `js/app.js`: `data-i18n` for text, `data-i18n-aria` for `aria-label`; `applyLanguage()` also refreshes the `#force-panel-collapse` title and `#memorial-toggle` text (`dataset.state='missing'` when memorial data fails). Add UI keys instead of hardcoding labels in handlers or static HTML.
 - `browser_gate.py` EN rendering now fails when `[data-i18n-aria]` labels, `#memorial-toggle`, the two mobile toggles or the collapse title contain CJK. Shared site nav and the motion-toggle shell control remain Chinese by v34/v44 decision.
 - No data/source/coordinate/certainty changes; pipeline, 17 unit tests and browser gate (5 pages) are green.
+
+## 2026-12-16 update — museum card nesting fix + gate probe (v50)
+
+- `js/museum.js`: `bindCatalogCards()` and `renderMartyrWall()` no longer let a whole-card click/keydown hijack nested controls (the "复制引用" button and portrait/lightbox images). Card-body click and Enter/Space on the focused card still call `jumpToPerson`.
+- `tools/browser_gate.py` adds a museum interaction probe: it counts `#persons` `scrollIntoView` calls to prove copy-citation (mouse + Enter), portrait lightbox clicks are not hijacked, and a card-body click still jumps.
+- No data/source/coordinate/certainty/baseline changes; pipeline, 17 unit tests and browser gate (5 pages) are green. Known leftover: `js/museum.js::loadVariantGroups` still fetches with `cache:'no-store'` while v46 decided `no-cache`.

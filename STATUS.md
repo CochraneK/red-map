@@ -502,3 +502,13 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **门禁**：`browser_gate.py` 英文页新增断言——`[data-i18n-aria]` 的 `aria-label`、`#memorial-toggle`、移动端两个 toggle 文案、`#force-panel-collapse` 的 `title` 均不得含 CJK。
 - **验收**：`python tools/pipeline.py` 全绿；`unittest` 17/17；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，英文页视觉差异仍在既有容差内）。实测：`map.html?lang=en` 无残留中文控件标签；中文页切换英文后全部标签同步为英文，折叠后 `title` 仍为英文。
 - **未改变**：共享导航栏与 `◈ 减弱动效` 开关仍为中文外壳（v34/v44 既定取舍）；少数缺 `titleEn` 的事件 marker `title` 回退中文属数据缺口，不在本轮翻译；剩余 40 条 `low` 线索、敌军/纪念设施坐标、OCR 地方志仍待史料。
+
+---
+
+## 2026-12-16 人物卡片嵌套控件不再被整卡点击劫持（v50）
+
+- **问题**：`js/museum.js` 的人物目录卡（`[data-catalog-person]`）整卡绑定 click/keydown，英烈墙肖像卡（`[data-person-jump]`）也整卡绑定 click。卡内嵌套的「复制引用」按钮、肖像图（`[data-lightbox-src]`，`role=button`、`aria-label=放大查看`）的事件冒泡到卡片后同时触发 `jumpToPerson`：鼠标点击或用键盘 Enter/Space 激活「复制引用」时引用虽复制成功，页面却被滚到人物栏并改动当前选中人物；点击英烈墙肖像在打开灯箱的同时也跳到人物栏。
+- **改动**（仅 `js/museum.js`，无数据/史料/来源/坐标变更）：`bindCatalogCards()` 的卡片 click 忽略来自 `button`、`a`、`[data-lightbox-src]` 的事件，keydown 仅在 `event.target === card` 时响应；`renderMartyrWall()` 的卡片 click 忽略 `[data-lightbox-src]`。卡片主体点击、卡片聚焦后 Enter/Space 跳转保持不变。
+- **门禁**：`tools/browser_gate.py` 新增人物卡嵌套控件探针，以 `scrollIntoView('#persons')` 调用计数断言：点击/键盘激活「复制引用」不跳转；点击英烈墙肖像只开灯箱不跳转；点击人物卡主体仍跳转。已实测旧代码下该探针失败（列出三条劫持）、新代码下通过。
+- **验收**：`python tools/pipeline.py` 全绿；`unittest` 17/17；`browser_gate.py` 5 页通过（截图基线未重拍，视觉差异为 0；Lighthouse 本机仍因缺 npx WARN 跳过，由 CI 覆盖）。
+- **未改变/仍待**：史料、CSV、坐标、来源优先级均未动；`js/museum.js::loadVariantGroups` 仍用 `cache:'no-store'`（与 v46 的 `no-cache` 口径不一致，留待后续单列）；剩余 40 条 `low` 线索、敌军/纪念设施坐标、OCR 地方志仍待史料。

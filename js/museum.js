@@ -714,8 +714,14 @@ function moduleTags(values) {
 function bindCatalogCards() {
   document.querySelectorAll('[data-catalog-person]').forEach(card => {
     const jump = () => jumpToPerson(card.dataset.catalogPerson);
-    card.addEventListener('click', jump);
+    // 卡片整块可点，但卡片内的嵌套控件（复制引用、图片灯箱）各自处理事件，
+    // 不能被卡片的点击/键盘处理劫持，否则一次操作会同时跳转到人物栏。
+    card.addEventListener('click', event => {
+      if (event.target.closest('button, a, [data-lightbox-src]')) return;
+      jump();
+    });
     card.addEventListener('keydown', event => {
+      if (event.target !== card) return;
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         jump();
@@ -806,7 +812,9 @@ function renderMartyrWall() {
   filters.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { martyrFilter = btn.dataset.filter; renderMartyrWall(); bindImageFallbacks(); }));
   const shown = martyrFilter === 'all' ? martyrs : martyrs.filter(p => p.forceId === martyrFilter);
   wall.innerHTML = shown.map(person => portraitCard(person)).join('');
-  wall.querySelectorAll('[data-person-jump]').forEach(card => card.addEventListener('click', () => {
+  wall.querySelectorAll('[data-person-jump]').forEach(card => card.addEventListener('click', event => {
+    // 肖像图是“放大查看”的独立按钮：点击只开灯箱，不把人拉到人物栏
+    if (event.target.closest('[data-lightbox-src]')) return;
     jumpToPerson(card.dataset.personJump);
   }));
 }
