@@ -306,6 +306,37 @@ def run(update=False, no_lighthouse=False):
                 )
                 if not sizes or sizes.get("scope") != "all" or sizes.get("visible") != sizes.get("all"):
                     failures.append(f"map: ?scope=all&evidence=all 未重建可见事件集：{sizes}")
+                # 空状态必须撤下当前会师事件的圈层、会师旗与叙事横幅
+                probe = page.evaluate("""() => {
+                  if (typeof window.renderEmptyState !== 'function') return { error: 'renderEmptyState 未暴露' };
+                  const evs = window.marchMap.sortedEvents();
+                  const active = new Set(window.marchMap.activeForces());
+                  const idx = evs.findIndex(e => e.type === '会师' && active.has(e.forceId) && e.location && e.location.coordinates);
+                  if (idx < 0) return { error: '未找到可用的会师事件' };
+                  window.marchMap.showEvent(idx);
+                  const before = {
+                    circle: document.querySelectorAll('.event-effect-circle').length,
+                    flag: document.querySelectorAll('.meeting-flag').length,
+                    bannerShown: !document.getElementById('narrative-banner').classList.contains('hidden')
+                  };
+                  window.renderEmptyState();
+                  return {
+                    before,
+                    after: {
+                      circle: document.querySelectorAll('.event-effect-circle').length,
+                      flag: document.querySelectorAll('.meeting-flag').length,
+                      bannerHidden: document.getElementById('narrative-banner').classList.contains('hidden')
+                    }
+                  };
+                }""")
+                if probe.get('error'):
+                    failures.append(f"map: 空状态特效探针无法执行：{probe['error']}")
+                else:
+                    b, a = probe['before'], probe['after']
+                    if not (b['circle'] and b['flag'] and b['bannerShown']):
+                        failures.append(f"map: 会师特效未按预期出现，空状态探针前提不成立：{b}")
+                    if a['circle'] or a['flag'] or not a['bannerHidden']:
+                        failures.append(f"map: 空状态未清理叙事特效：{a}")
         page.close()
         # The local editor must round-trip all source cells, including disabled records.
         admin = browser.new_page()

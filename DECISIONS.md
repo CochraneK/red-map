@@ -109,3 +109,7 @@ A card that is clickable as a whole (museum person catalog cards `[data-catalog-
 ## Single cache policy for project data fetches (v51)
 
 Every `fetch()` of project data in `js/*.js` and `admin/admin.js` uses `cache: 'no-cache'` (ETag/Last-Modified revalidation); `no-store` is not an allowed alternative. `js/museum.js::loadVariantGroups` was the last `no-store` holdout and was aligned in v51; `tests/test_rules.py::CachePolicyTests` scans all browser scripts statically so a new `no-store` or un-cached data fetch fails the suite.
+
+## Empty filter state clears special effects (v52)
+
+When the active filter set is empty, `js/app.js::renderEmptyState()` must clear every visual layer tied to the previously selected event, including calling `updateSpecialEffects(null)` so the effect circle, meeting flag and narrative banner do not linger. `browser_gate.py` verifies this contract by selecting a meeting event, calling `renderEmptyState()` and asserting those elements are removed. The current published dataset cannot reach an empty filter through the UI, so the probe exercises the contract directly.

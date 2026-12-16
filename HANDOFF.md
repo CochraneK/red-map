@@ -172,3 +172,9 @@ Do not rely on chat history as project state; update Git before handing off.
 - `tests/test_rules.py::CachePolicyTests` statically asserts every `fetch(` line in `js/` and `admin/` carries `no-cache` and never `no-store`; unit tests 17→18.
 - No data/source/coordinate/certainty/baseline changes; `pipeline.py`, 18 unit tests and `browser_gate.py` (5 pages) are green. `PROVENANCE_STATUS.md` unchanged. Still latent (not reachable with current data): `renderEmptyState()` does not clear the special-effects circle/banner — candidate for a future small fix.
 
+## 2026-12-16 update — empty filter state clears special effects (v52)
+
+- `js/app.js::renderEmptyState()` now calls `updateSpecialEffects(null)` so an empty filter result removes the effect circle, meeting flag and narrative banner left by the previous event (previously only routes/markers/labels/stats/panel were cleared).
+- `tools/browser_gate.py` adds an empty-state probe: after selecting a 会师 event (verifies circle/flag/banner appear), it calls `renderEmptyState()` and asserts all three are cleared. Failed on old code (circle=1, flag=1, bannerHidden=false), passes after the fix.
+- No data/source/coordinate/certainty/baseline changes; `python tools/pipeline.py`, unit tests (18/18) and `browser_gate.py --no-lighthouse` (5 pages) are green. `PROVENANCE_STATUS.md` unchanged. Empty filter remains unreachable via UI with current data; probe tests the contract directly.
+

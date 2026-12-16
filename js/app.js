@@ -837,6 +837,7 @@ function renderEmptyState() {
   updateTimelineDisplay();
   resetStats();
   updateEventPanel(null);
+  updateSpecialEffects(null);
   syncUrlState();
 }
 function resetStats() {
