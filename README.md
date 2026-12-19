@@ -116,6 +116,7 @@ macOS / Linux 用户可运行：
 
 ```bash
 python tools/pipeline.py
+python -m unittest discover -s tests -v
 python tools/browser_gate.py
 ```
 
@@ -228,6 +229,8 @@ python tools\check_project.py
 ├── css/style.css                 # 前台样式
 ├── css/museum.css                # 数字博物馆样式
 ├── css/scroll.css                # 长征长卷样式（叙事滚动，无 WebGL）
+├── js/shared.js                  # 共享转义/数字/安全链接小工具
+├── js/map-state.js               # 地图范围与筛选规则的纯函数
 ├── js/app.js                     # 前台交互逻辑
 ├── js/museum.js                  # 数字博物馆交互逻辑
 ├── js/scroll.js                  # 长征长卷交互（进度轨/淡入/名字墙）

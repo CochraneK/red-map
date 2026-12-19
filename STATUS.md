@@ -557,3 +557,13 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **门禁**：`tools/browser_gate.py` 地图交互段新增探针：打开裸 `map.html` 记录默认面板标题/范围/证据/路线数，点击 `#prev-btn` 确认已 `pushState` 且标题变化，`go_back()` 后断言 URL 无查询参数且上述四项全部回到默认。旧代码下探针失败（标题停在「两广纵队参加淮海战役」），修复后通过。
 - **验收**：`python tools/pipeline.py` 五步全绿（events=550 等计数不变）；`unittest` 18/18；`browser_gate.py --no-lighthouse` 5 页通过（截图基线未重拍，视觉差异在既有容差内；Lighthouse 本机仍不可用，由 CI 覆盖）。
 - **未改变/仍待**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。剩余 40 条 `low`、敌军/纪念设施坐标精校、OCR 地方志需史料；缺 `titleEn`/`descriptionEn` 属数据翻译缺口。
+
+---
+
+## 2026-12-20 前端共享工具与地图筛选规则收口（v56）
+
+- **问题**：`js/app.js`、`js/museum.js`、`js/explore.js`、`admin/admin.js` 各自复制了 HTML 转义、文本写入、数字格式和安全链接判断；`js/app.js` 的深链/地名跳转又把「放宽核心范围与证据等级」写了三份，`applyQueryState()`、`applyHashEvent()`、`focusPlace()` 容易出现规则漂移。
+- **改动**：新增无构建依赖的浏览器 IIFE `js/shared.js`（`window.RedMap`：`escapeHTML` / `escapeAttr` / `setText` / `safeHref` / `formatNumber`）和 `js/map-state.js`（`window.RedMapState`：`isCoreSparkForce` / `isInCoreScope` / `eventPassesFilters` / `relaxFiltersForEvent`）。`js/app.js` 使用共享核心范围与筛选判断，三条放宽路径统一调用 `relaxFiltersForEvent()`；`js/museum.js` 的图片说明链接改用 `safeHref()` 后才写入 `href`；`admin/admin.js`、`js/explore.js` 改用共享转义。脚本顺序：`map.html` = shell → shared → map-state → app；`museum.html` / `explore.html` = shell → shared → 页面脚本；`admin/index.html` = shared → admin；`museum-immersive.html` 仍为静态 shell → scroll。
+- **门禁**：`tools/check_project.py` 把两个新 JS 文件加入必需文件与 `node --check` 清单；`tests/test_frontend_modules.py` 新增 5 个 Node-vm/脚本顺序测试（18 → 23）。
+- **验收**：`python tools/pipeline.py` 五步全绿；`python -m unittest discover -s tests -v` 23/23；`python tools/browser_gate.py --no-lighthouse` 5 页通过（Lighthouse 本机仍不可用，由 CI 覆盖）。
+- **未改变**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。`js/shell.js` 与 `js/scroll.js` 仍保持页面外壳/叙事脚本边界，未接入共享模块。

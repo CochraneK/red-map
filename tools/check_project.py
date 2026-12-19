@@ -391,6 +391,8 @@ def check_required_files() -> None:
         "css/museum.css",
         "css/scroll.css",
         "css/explore.css",
+        "js/shared.js",
+        "js/map-state.js",
         "js/app.js",
         "js/shell.js",
         "js/museum.js",
@@ -522,6 +524,8 @@ def check_js_syntax() -> None:
         print("[WARN] 未找到 node，跳过 JS 语法检查")
         return
     for rel in (
+        "js/shared.js",
+        "js/map-state.js",
         "js/app.js",
         "js/shell.js",
         "js/museum.js",
