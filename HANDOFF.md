@@ -26,8 +26,8 @@ Keep the public museum/map reproducible from structured sources while reducing h
 
 - Gradually replace game-only low-certainty entries with independently sourced evidence or keep them clearly marked as candidates.
 - Replace generic visual-asset license placeholders with exact per-file license/attribution records.
-- Add browser smoke tests for map/museum/admin load after the deterministic data checks.
-- Keep README/AUDIT_REPORT counts generated or non-stale instead of manually maintained snapshots.
+- Extend `tools/browser_gate.py` probes when a UI behavior changes; it already covers 5-page load, axe, visual baselines, map interactions, mobile and admin CSV round-trip.
+- Read data counts from `python tools/check_project.py` instead of copying manual snapshots into docs.
 
 ## 2026-11-22 update — feedback structural pass
 
@@ -195,3 +195,11 @@ Do not rely on chat history as project state; update Git before handing off.
 - `js/app.js::applyQueryState()` no longer returns early for a URL without `event/scope/evidence/force`. That URL is the initial history entry after the first `pushState` (e.g. pressing prev/next right after opening `map.html`); pressing Back must restore the default view: `scope=core`, `evidence=verified`, all forces, latest visible event. When the URL also has `#event=`/`#place=`, defaults are reset first and `applyHashEvent()` re-applies the hash target (so out-of-core deep links still relax to `scope=all`).
 - `tools/browser_gate.py` adds a probe: bare `map.html` → record default title/scope/evidence/force count → `#prev-btn` (pushes `?event=`) → `go_back()` → assert clean URL and all defaults restored. Failed on old code (panel title stayed on the previous event), passes now.
 - No data/source/coordinate/certainty/baseline changes; `pipeline.py`, 18 unit tests and `browser_gate.py --no-lighthouse` (5 pages) are green. `PROVENANCE_STATUS.md` unchanged. Remaining work still needs sources: 40 `low` clues, enemy/memorial coordinate precision, OCR gazetteers; missing `titleEn`/`descriptionEn` is a translation data gap.
+
+## 2026-12-20 update — shared frontend helpers and map-state rules (v56)
+
+- `js/shared.js` now owns the escaping/text/safe-URL/number helpers previously copied across `js/app.js`, `js/museum.js`, `js/explore.js` and `admin/admin.js`; those page scripts load it as `window.RedMap`. `js/museum.js::imageFigure()` now runs `imagePageUrl` through `safeHref()` before putting it in an `href`.
+- `js/map-state.js` now owns `isInCoreScope()`, `eventPassesFilters()` and `relaxFiltersForEvent()` as `window.RedMapState`. `js/app.js` uses the shared core-scope/filter predicates and one relaxation helper for `?event=`/popstate, `#event=` and place-search jumps; the three duplicated relaxation blocks are gone.
+- Script wiring: `map.html` loads `shell → shared → map-state → app`; `museum.html` loads `shell → shared → museum`; `explore.html` loads `shell → shared → explore`; `admin/index.html` loads `../js/shared.js → admin.js`. `museum-immersive.html` remains static (shell → scroll) and does not load them.
+- Gate/tests: `tools/check_project.py` requires both new JS files and syntax-checks them; `tests/test_frontend_modules.py` adds 5 Node-vm/wiring tests (23 total). `python tools/pipeline.py`, the 23 unit tests and `python tools/browser_gate.py --no-lighthouse` (5 pages) are green.
+- No data/source/coordinate/certainty/baseline changes; `PROVENANCE_STATUS.md` unchanged.

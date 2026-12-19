@@ -10,6 +10,7 @@
 
 const DATA_URL = 'data/long_march_events.json';
 const TILE_URL = 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}';
+const { setText, escapeHTML, escapeAttr, safeHref } = RedMap;
 
 let map = null;
 let marchData = null;
@@ -229,19 +230,18 @@ function prepareData() {
 }
 
 // 默认视图里要可见的“星火”纵队（汤老师点名的四支）。其余 spark_march 早期事件仍归全域。
-const CORE_SPARK_FORCES = new Set(['red_west_route','spark_qiongya','spark_dongbei','spark_dongjiang']);
-// Single definition of "visible in the default core scope": main march layer plus the
-// four spark columns. Deep links / place jumps / filter summary must use this too, or
-// they would wrongly force a core-scope event into ?scope=all.
+// 规则本体在 js/map-state.js，供 app、深链、地名跳转和测试共用同一份定义。
 function isInCoreScope(event) {
-  const layer = event?.layer || 'march';
-  return layer === 'march' || (layer === 'spark_march' && CORE_SPARK_FORCES.has(event.forceId));
+  return RedMapState.isInCoreScope(event);
 }
 function eventPassesFilters(e) {
-  if (scopeMode === 'core' && !isInCoreScope(e)) return false;
-  const cert = String(e.certainty || 'medium').toLowerCase();
-  if (evidenceMode === 'high' && cert !== 'high') return false;
-  if (evidenceMode === 'verified' && cert === 'low') return false;
+  return RedMapState.eventPassesFilters(e, scopeMode, evidenceMode);
+}
+function relaxFiltersForEvent(event) {
+  const next = RedMapState.relaxFiltersForEvent(event, scopeMode, evidenceMode);
+  if (!next.changed) return false;
+  scopeMode = next.scopeMode;
+  evidenceMode = next.evidenceMode;
   return true;
 }
 
@@ -307,7 +307,7 @@ function updateFilterSummary() {
   const hiddenLow = evidenceMode === 'verified'
     ? allNormalizedEvents.filter(e => (scopeMode === 'all' || isInCoreScope(e)) && e.certainty === 'low').length
     : 0;
-  const coreSpark = scopeMode === 'core' ? sortedEvents.filter(e => CORE_SPARK_FORCES.has(e.forceId)).length : 0;
+  const coreSpark = scopeMode === 'core' ? sortedEvents.filter(e => RedMapState.isCoreSparkForce(e.forceId)).length : 0;
   const sparkNote = coreSpark ? (currentLang === 'en' ? ` · incl. ${coreSpark} sparks` : ` · 含星火 ${coreSpark}`) : '';
   const countText = currentLang === 'en'
     ? `${sortedEvents.length} / ${allNormalizedEvents.length} nodes${sparkNote}${hiddenLow ? ` (${hiddenLow} clues hidden)` : ''}`
@@ -565,9 +565,7 @@ function applyQueryState() {
   if (eventId && allNormalizedEvents.length) {
     target = allNormalizedEvents.find(e => e.id === eventId) || null;
     if (target) {
-      if (scopeMode === 'core' && !isInCoreScope(target)) { scopeMode = 'all'; changed = true; }
-      if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
-      else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
+      relaxFiltersForEvent(target);
       changed = true;
     }
   }
@@ -637,10 +635,7 @@ function applyHashEvent() {
   }
   if (!target) return false;
   // 若目标事件在当前滤镜之外，自动放宽模式确保可达
-  let changed = false;
-  if (scopeMode === 'core' && !isInCoreScope(target)) { scopeMode = 'all'; changed = true; }
-  if (evidenceMode === 'high' && target.certainty !== 'high') { evidenceMode = target.certainty === 'low' ? 'all' : 'verified'; changed = true; }
-  else if (evidenceMode === 'verified' && target.certainty === 'low') { evidenceMode = 'all'; changed = true; }
+  const changed = relaxFiltersForEvent(target);
   if (changed) { syncMapFilterButtons(); rebuildVisibleEvents(target.id); }
   let idx = sortedEvents.findIndex(e => e.id === target.id);
   if (idx < 0) { rebuildVisibleEvents(target.id); idx = sortedEvents.findIndex(e => e.id === target.id); }
@@ -752,10 +747,7 @@ function focusPlace(placeName) {
 
   // 若目标不在当前筛选内，自动放宽到可见
   if (!eventPassesFilters(target)) {
-    if (scopeMode === 'core' && !isInCoreScope(target)) scopeMode = 'all';
-    if (evidenceMode === 'high' || (evidenceMode === 'verified' && target.certainty === 'low')) {
-      evidenceMode = target.certainty === 'low' ? 'all' : 'verified';
-    }
+    relaxFiltersForEvent(target);
     syncMapFilterButtons();
     rebuildVisibleEvents(target.id);
   }
@@ -1251,8 +1243,9 @@ function renderEventSourcesHTML(event) {
         : (currentLang === 'en' ? 'Web' : '网');
     const year = src.year ? ` (${src.year})` : '';
     const label = `${src.title}${year}`;
-    const href = src.url && /^https?:\/\//.test(src.url) ? src.url : `museum.html?source=${encodeURIComponent(id)}#catalog`;
-    const targetAttr = /^https?:\/\//.test(href) ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const safeUrl = safeHref(src.url);
+    const href = safeUrl || `museum.html?source=${encodeURIComponent(id)}#catalog`;
+    const targetAttr = safeUrl ? ' target="_blank" rel="noopener noreferrer"' : '';
     return `<a class="source-pill" href="${escapeAttr(href)}"${targetAttr} title="${escapeAttr(src.publisher || src.title)}"><span class="source-pill-kind">[${kind}]</span><span>${escapeHTML(label)}</span></a>`;
   }).join('');
   return `<div class="event-sources-box">
@@ -1386,8 +1379,6 @@ function estimateDistanceLi(redDisplayed, currentDate) {
   const p = Math.max(0, Math.min(1, (currentDate - centralStart) / (centralEnd - centralStart)));
   return Math.max(explicit, Math.round(final * p));
 }
-function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
-
 function getEventTitle(event) { return currentLang === 'en' ? (event.titleEn || TITLE_EN_FALLBACK[event.title] || event.title) : event.title; }
 function getEventDescription(event) { return currentLang === 'en' ? (event.descriptionEn || event.description || '') : (event.description || ''); }
 function getSubjectName(force) { if (!force) return ''; return currentLang === 'en' ? (force.shortNameEn || force.nameEn || force.shortName || force.name || force.id) : (force.shortName || force.name || force.id); }
@@ -1402,9 +1393,7 @@ function formatDateCompact(dateStr) { const d = parseDate(dateStr); return `${d.
 function formatDateEn(dateStr) { const d = parseDate(dateStr); return d.toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }); }
 function parseDate(dateStr) { const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3])); return new Date(dateStr); }
 function formatWan(n) { n = Math.round(Number(n) || 0); return n >= 10000 ? `${(n/10000).toFixed(n >= 100000 ? 0 : 1)}万` : formatNumber(n); }
-function formatNumber(n) { return Math.round(Number(n) || 0).toLocaleString(currentLang === 'zh' ? 'zh-CN' : 'en-US'); }
-function escapeHTML(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
-function escapeAttr(value) { return escapeHTML(value).replaceAll('`','&#096;'); }
+function formatNumber(n) { return RedMap.formatNumber(Math.round(Number(n) || 0), currentLang === 'zh' ? 'zh-CN' : 'en-US'); }
 function hideLoading() { document.getElementById('loading')?.classList.add('hidden'); }
 function showLoadingError(err) { const loading = document.getElementById('loading'); if (!loading) return; const en = currentLang === 'en'; loading.innerHTML = `<div class="loading-error"><h2>${en ? 'Failed to load data' : '数据加载失败'}</h2><p>${escapeHTML(err.message || err)}</p><p>${en ? 'Start the server from the project root with ' : '请使用项目根目录的 '}<code>start_server.bat</code>${en ? '.' : ' 启动。'}</p></div>`; }
 

@@ -23,6 +23,22 @@ the tables and does not read the JSON dataset. The admin page is a preview
 editor; its canonical output is CSV rows for `data_edit/`, never a replacement
 for the generated `data/long_march_events.json`.
 
+## Frontend module boundaries
+
+Pages remain plain browser scripts with no build step. Two small IIFE modules
+load before the page scripts that consume them:
+
+- `js/shared.js` exposes `window.RedMap` — HTML escaping, text setters, safe
+  external-URL checks and locale number formatting. `app.js`, `museum.js`,
+  `explore.js` and `admin/admin.js` use it instead of keeping private copies.
+- `js/map-state.js` exposes `window.RedMapState` — the core-scope predicate,
+  the event filter predicate and `relaxFiltersForEvent()`, which is the single
+  place where query, hash and place-search entry points relax filters for a
+  target event.
+
+`js/shell.js` and `js/scroll.js` remain shell/narrative scripts and do not load
+these modules. `museum-immersive.html` stays static and does not load them.
+
 ## Evidence boundary
 
 ```mermaid

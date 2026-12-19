@@ -18,11 +18,7 @@
     'ev_wxyj_19370120', 'ev_dkb_19400223', 'ev_qy_193304', 'ev_dj_19431202'
   ];
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
-    });
-  }
+  var esc = RedMap.escapeHTML;
 
   function fetchData() {
     return fetch(DATA_URL, { cache: 'no-cache' })

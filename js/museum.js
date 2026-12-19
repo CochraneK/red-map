@@ -1,6 +1,7 @@
 const DATA_URL = 'data/long_march_events.json';
 const REFERENCES_URL = 'data/references.json';
 const CATALOG_PAGE_SIZE = 36;
+const { setText, formatNumber, escapeHTML, escapeAttr, safeHref } = RedMap;
 
 let museumData = null;
 let referencesData = [];
@@ -1133,11 +1134,12 @@ function applyHeroVisual() {
 function imageFigure(visual, className = 'museum-image') {
   if (!visual?.imageUrl) return '';
   const title = visual.title || visual.alt || '图片资料';
+  const pageHref = safeHref(visual.imagePageUrl);
   const eager = className === 'panel-image' || className === 'person-visual';
   const loadingMode = eager ? 'eager' : 'lazy';
   const fetchPriority = eager ? 'high' : 'low';
   const caption = [
-    visual.imagePageUrl ? `<a href="${escapeAttr(visual.imagePageUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a>` : escapeHTML(title),
+    pageHref ? `<a href="${escapeAttr(pageHref)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a>` : escapeHTML(title),
     visual.credit ? `<span>${escapeHTML(visual.credit)}</span>` : '',
     visual.license ? `<span>${escapeHTML(visual.license)}</span>` : ''
   ].filter(Boolean).join('');
@@ -1322,15 +1324,5 @@ function splitList(value) {
 function normalizeCatalogQuery(value) {
   return String(value || '').toLocaleLowerCase('zh-CN').replace(/\s+/g, '');
 }
-function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
 function formatDate(dateStr) { const d = parseISODate(dateStr); return Number.isNaN(d.getTime()) ? dateStr : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-function formatNumber(value) { return Number(value || 0).toLocaleString('zh-CN'); }
 function cssUrl(value) { return String(value ?? '').replaceAll('\\', '\\\\').replaceAll('"', '\\"'); }
-function escapeHTML(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
-function escapeAttr(value) { return escapeHTML(value).replaceAll('`','&#096;'); }
-/* sources.csv is partly machine-populated; never let a scraped value become a
-   `javascript:` href. Non-http(s) values degrade to plain text at call sites. */
-function safeHref(value) {
-  const raw = String(value || '').trim();
-  return /^https?:\/\//i.test(raw) ? raw : '';
-}

@@ -1,5 +1,6 @@
 const DATA_URL = '../data/long_march_events.json';
 const EVENT_TYPES = ['战斗','行军','决策','渡险','会师','牺牲','民生','史料'];
+const { escapeHTML, escapeAttr } = RedMap;
 let marchData = null;
 let currentPage = 1;
 let pageSize = 14;
@@ -405,5 +406,3 @@ function splitList(value) { return String(value || '').split(/[，,;；|｜]/).m
 function normalizedCertainty(value) { const c = String(value || '').trim().toLowerCase(); return c === 'medium' || c === 'high' ? c : 'low'; }
 function csvEscape(value) { const str = String(value ?? ''); return /[",\n\r]/.test(str) ? `"${str.replaceAll('"','""')}"` : str; }
 function downloadFile(filename, content, mime) { const blob = new Blob([content], {type:mime}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
-function escapeHTML(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
-function escapeAttr(value) { return escapeHTML(value).replaceAll('`','&#096;'); }
