@@ -567,3 +567,16 @@ README 重新记录仍在运行的功能契约（动态统计、诗句联动、�
 - **门禁**：`tools/check_project.py` 把两个新 JS 文件加入必需文件与 `node --check` 清单；`tests/test_frontend_modules.py` 新增 5 个 Node-vm/脚本顺序测试（18 → 23）。
 - **验收**：`python tools/pipeline.py` 五步全绿；`python -m unittest discover -s tests -v` 23/23；`python tools/browser_gate.py --no-lighthouse` 5 页通过（Lighthouse 本机仍不可用，由 CI 覆盖）。
 - **未改变**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。`js/shell.js` 与 `js/scroll.js` 仍保持页面外壳/叙事脚本边界，未接入共享模块。
+
+---
+
+## 2026-12-20 URL 状态快照化与路线历史门禁（v57）
+
+- **问题**：`js/app.js` 的 URL 状态是「增量补丁」：`applyQueryState()` 只在 URL 与内存状态不同时改一项，`?force=` 只认单选、空选会把 `force` 整个删掉，`syncUrlState()` 用 220ms 定时器合并写入。结果：多路线选择无法分享，后退/前进与界面可能不一致，`?lang=` 在后退时不恢复界面语言，滑块拖动会堆出大量历史，地名检索与标记点击不写 URL。门禁的 `wait_map_ready()` 只等滑块 `max>0`，可能在地图状态就绪前开始断言。
+- **改动**（仅 `js/app.js`、`tools/browser_gate.py`；零史料、数据表、坐标、来源、证据等级变更）：
+  - `applyQueryState()` 改为「每个历史项是一份完整快照」：`scope`、`evidence`、`force`（逗号分隔多选，`none` 表示全不选）整体按 URL 还原，不再在旧状态上打补丁；无 `event` 时归位到最新可见事件，再由 `applyHashEvent()` 处理 `#event=`/`#place=`。
+  - `syncUrlState()` 去掉 220ms 定时器与 `urlHistoryMode`：时间轴翻页用 `pushState`，其余用户动作（路线开关、全选/清空、滑块松手、语言切换、地名检索、标记点击）用 `replaceState` 立即写入；滑块拖动过程只渲染，`change` 时提交一次；自动播放不写 URL；写入时清掉 `#event`/`#place` 锚点，避免刷新后旧锚点抢回焦点。
+  - 新增 `setMapLanguage()`，语言切换按钮与 `popstate` 共用；`popstate` 按 `?lang=` 恢复界面语言并停止播放。
+  - `tools/browser_gate.py`：`wait_map_ready()` 改为等 `window.marchMap.sortedEvents().length > 0 && urlSyncReady`；新增 `check_force_history()` 探针：单路线直达、`prev`、清空（`force=none`）、多路线、后退/前进、语言切换后退/前进、刷新、键盘 `ArrowLeft`、全选、`#place=` 地名深链 + 检索 + 刷新。
+- **验收**：`python tools/pipeline.py` 五步全绿（events=550 等计数不变）；`python -m unittest discover -s tests` 23/23；`python tools/browser_gate.py --no-lighthouse` 5 页通过。
+- **未改变/仍待**：史料、CSV、坐标、来源、证据等级、视觉基线均未动；`PROVENANCE_STATUS.md` 无变化未改。Lighthouse 性能预算仍不达标（museum perf=0.37 / LCP=10.4s），修复方案待定。

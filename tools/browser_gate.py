@@ -67,18 +67,103 @@ def wait_map_ready(page):
     """等地图数据 + Leaflet 就绪（本地 vendor 文件；超时时重载一次）。"""
     try:
         page.wait_for_function(
-            "() => typeof L !== 'undefined' && document.getElementById('timeline-slider') && Number(document.getElementById('timeline-slider').max)>0",
+            "() => typeof L !== 'undefined' && window.marchMap?.sortedEvents().length > 0 && typeof urlSyncReady !== 'undefined' && urlSyncReady",
             timeout=20000)
     except Exception:
         # 首次加载偶发失败：reload 一次再等
         try:
             page.reload(wait_until="domcontentloaded", timeout=20000)
             page.wait_for_function(
-                "() => typeof L !== 'undefined' && document.getElementById('timeline-slider') && Number(document.getElementById('timeline-slider').max)>0",
+                "() => typeof L !== 'undefined' && window.marchMap?.sortedEvents().length > 0 && typeof urlSyncReady !== 'undefined' && urlSyncReady",
                 timeout=20000)
         except Exception as exc:
             raise RuntimeError('地图重载后仍未就绪') from exc
     dismiss_loading(page)
+
+
+def check_force_history(page, base_url, failures):
+    def check(label, ids, encoded):
+        state = page.evaluate('''() => {
+          const selected = window.marchMap.activeForces().sort();
+          const panel = [...document.querySelectorAll('.force-item.active')].map(el => el.dataset.forceId).sort();
+          const expected = sortedEvents.slice(0, currentSortedIndex + 1).filter(e => selected.includes(e.forceId));
+          const markers = expected.length === markerById.size && expected.every(e => {
+            const marker = markerById.get(e.id)?.marker;
+            return marker && map.hasLayer(marker);
+          });
+          const qs = new URLSearchParams(location.search);
+          const slider = document.getElementById('timeline-slider');
+          const timelineMatches = slider.valueAsNumber === currentSortedIndex && Number(slider.max) === sortedEvents.length - 1;
+          return {selected, panel, markers, timelineMatches, count: expected.length, force: qs.get('force'),
+                  lang: qs.get('lang'), event: sortedEvents[currentSortedIndex]?.id, query: qs.get('event')};
+        }''')
+        if (state['selected'] != ids or state['panel'] != ids or not state['markers']
+                or not state['timelineMatches']
+                or state['force'] != encoded or state['lang'] != 'en' or (ids and not state['count'])):
+            failures.append(f'map: {label}: {state}')
+        return state
+
+    page.goto(f'{base_url}/map.html?lang=en&force=red_first', wait_until='domcontentloaded')
+    wait_map_ready(page)
+    initial = check('单路线直达', ['red_first'], 'red_first')
+    page.locator('#prev-btn').click()
+    page.wait_for_function("() => new URLSearchParams(location.search).has('event')", timeout=5000)
+    page.locator('#clear-all-forces').click()
+    check('清空', [], 'none')
+    page.locator('.force-item[data-force-id="red_first"]').click()
+    page.locator('.force-item[data-force-id="red_fourth"]').click()
+    pair = ['red_first', 'red_fourth']
+    stepped = check('多路线', pair, ','.join(pair))
+    page.go_back()
+    restored = check('后退', ['red_first'], 'red_first')
+    page.go_forward()
+    forward = check('前进', pair, ','.join(pair))
+    if restored != initial or forward != stepped or stepped['event'] != stepped['query']:
+        failures.append(f'map: 历史状态不一致：{initial}, {stepped}, {restored}, {forward}')
+    page.locator('#lang-toggle').click()
+    page.go_back()
+    if page.locator('html').get_attribute('lang') != 'en':
+        failures.append('map: 后退后未恢复英文页面')
+    page.go_forward()
+    if page.locator('html').get_attribute('lang') != 'zh-CN':
+        failures.append('map: 前进后未恢复中文页面')
+    page.locator('#lang-toggle').click()
+    page.reload(wait_until='domcontentloaded')
+    wait_map_ready(page)
+    if check('刷新多路线', pair, ','.join(pair)) != stepped:
+        failures.append('map: 刷新后未恢复同一时间轴事件')
+    slider = page.locator('#timeline-slider')
+    slider.press('ArrowLeft')
+    moved = check('键盘移动时间轴', pair, ','.join(pair))
+    if moved['event'] == stepped['event'] or moved['query'] != moved['event']:
+        failures.append(f'map: 时间轴未同步事件链接：{moved}')
+    page.locator('#select-all-forces').click()
+    check('全选', page.evaluate('() => getForcesSorted().map(f => f.id).sort()'), None)
+
+    # 从探索页的地名链接进入，再检索另一地点；旧锚点不能在刷新后抢回焦点。
+    page.goto(f'{base_url}/map.html?lang=en#place=贵州遵义', wait_until='domcontentloaded')
+    wait_map_ready(page)
+    read_place = '''() => {
+      const current = sortedEvents[currentSortedIndex];
+      return {name: current?.location?.name, event: current?.id,
+              query: new URLSearchParams(location.search).get('event'),
+              lang: document.documentElement.lang, hash: location.hash};
+    }'''
+    initial_place = page.evaluate(read_place)
+    if initial_place['name'] != '贵州遵义':
+        failures.append(f'map: 探索页地名定位失败：{initial_place}')
+    page.locator('#place-panel-toggle').click()
+    page.locator('#place-search-input').fill('江西于都')
+    page.locator('#place-results [data-place="江西于都"]').click()
+    chosen = page.evaluate(read_place)
+    if (chosen['name'] != '江西于都' or not chosen['event'] or chosen['query'] != chosen['event']
+            or chosen['hash'] or chosen['lang'] != 'en'):
+        failures.append(f'map: 地名检索未正确更新分享链接：{chosen}')
+    page.reload(wait_until='domcontentloaded')
+    wait_map_ready(page)
+    restored_place = page.evaluate(read_place)
+    if restored_place != chosen:
+        failures.append(f'map: 刷新未恢复检索事件：{chosen} → {restored_place}')
 
 
 def audit(page):
@@ -402,7 +487,7 @@ def run(update=False, no_lighthouse=False):
                   title: (document.getElementById('panel-title') || {}).textContent || '',
                   scope: window.marchMap.scopeMode(),
                   evidence: window.marchMap.evidenceMode(),
-                  forces: window.marchMap.activeForces().length,
+                  forces: window.marchMap.activeForces().sort(),
                   search: location.search
                 })"""
                 initial = page.evaluate(snap_js)
@@ -421,6 +506,7 @@ def run(update=False, no_lighthouse=False):
                       or after_back['scope'] != initial['scope'] or after_back['evidence'] != initial['evidence']
                       or after_back['forces'] != initial['forces']):
                     failures.append(f"map: 后退回到无参数 URL 未还原默认视图：{initial} -> {after_back}")
+                check_force_history(page, base_url, failures)
         page.close()
         # The local editor must round-trip all source cells, including disabled records.
         admin = browser.new_page()
