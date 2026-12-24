@@ -156,7 +156,6 @@ async function initApp() {
     bindPanelClose();
     bindLanguageToggle();
     applyLanguage();
-    applyHashEvent();
     applyQueryState();
     bindHashNavigation();
     bindPlaybackA11y();
@@ -420,12 +419,29 @@ function initForcePanel() {
       container.appendChild(item);
     });
   });
-  document.getElementById('select-all-forces').addEventListener('click', ev => { ev.stopPropagation(); getForcesSorted().forEach(f => activeForces.add(f.id)); syncForcePanel(); renderCurrentState(false); });
-  document.getElementById('clear-all-forces').addEventListener('click', ev => { ev.stopPropagation(); activeForces.clear(); syncForcePanel(); renderCurrentState(false); });
+  document.getElementById('select-all-forces').addEventListener('click', ev => {
+    ev.stopPropagation();
+    activeForces = new Set(getForcesSorted().map(f => f.id));
+    commitForceSelection();
+  });
+  document.getElementById('clear-all-forces').addEventListener('click', ev => {
+    ev.stopPropagation();
+    activeForces.clear();
+    commitForceSelection();
+  });
   syncForcePanel();
 }
 function getForcesSorted() { return marchData.subjects.filter(s => s.type === 'force').sort((a,b) => (a.isEnemy === b.isEnemy ? Number(a.sort || 999) - Number(b.sort || 999) : (a.isEnemy ? 1 : -1))); }
-function toggleForce(forceId) { activeForces.has(forceId) ? activeForces.delete(forceId) : activeForces.add(forceId); userChangedUrlState = true; syncForcePanel(); renderCurrentState(false); }
+function toggleForce(forceId) {
+  if (activeForces.has(forceId)) activeForces.delete(forceId);
+  else activeForces.add(forceId);
+  commitForceSelection();
+}
+function commitForceSelection() {
+  userChangedUrlState = true;
+  syncForcePanel();
+  renderCurrentState(false);
+}
 function syncForcePanel() {
   document.querySelectorAll('.force-item').forEach(item => {
     const force = getSubject(item.dataset.forceId) || {};
@@ -452,7 +468,16 @@ function initTimeline() {
   document.getElementById('next-btn').addEventListener('click', () => stepTimeline(1));
   document.getElementById('play-btn').addEventListener('click', togglePlay);
   document.getElementById('speed-select').addEventListener('change', ev => { playSpeed = Number(ev.target.value) || 1; if (playTimer) { stopPlay(); startPlay(); } });
-  slider.addEventListener('input', ev => { currentSortedIndex = Number(ev.target.value); renderCurrentState(true); });
+  slider.addEventListener('input', ev => {
+    stopPlay();
+    currentSortedIndex = Number(ev.target.value);
+    renderCurrentState(true);
+  });
+  // Commit on release rather than flooding the History API during drag.
+  slider.addEventListener('change', () => {
+    userChangedUrlState = true;
+    syncUrlState();
+  });
   updateTimelineLabels();
 }
 function updateTimelineLabels() {
@@ -493,13 +518,22 @@ function bindPanelClose() {
     if (ev.key === 'Escape') { setOpen(false); forcePanel?.classList.remove('show'); forceToggle?.setAttribute('aria-expanded', 'false'); }
   });
 }
+function setMapLanguage(lang) {
+  if (lang === currentLang) return;
+  currentLang = lang;
+  document.body.dataset.lang = lang;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  applyLanguage();
+  markerById.forEach(rec => { rec.statusKey = 'refresh'; });
+}
 function bindLanguageToggle() {
   const btn = document.getElementById('lang-toggle');
   if (!btn) return;
   btn.addEventListener('click', () => {
-    currentLang = currentLang === 'zh' ? 'en' : 'zh';
-    document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
-    applyLanguage(); syncLangParam(); syncForcePanel(); refreshAllMarkerIcons(); updateTimelineDisplay(); updateStats(); updateEventPanel(sortedEvents[currentSortedIndex]); updateSpecialEffects(sortedEvents[currentSortedIndex]);
+    setMapLanguage(currentLang === 'zh' ? 'en' : 'zh');
+    syncLangParam();
+    syncForcePanel();
+    renderCurrentState(false);
   });
 }
 /* Keep ?lang= in sync with the toggle so a reload does not silently revert
@@ -516,101 +550,63 @@ function bindHashNavigation() {
     if (applyHashEvent()) renderCurrentState(true);
   });
   window.addEventListener('popstate', () => {
-    if (applyQueryState()) renderCurrentState(true);
+    stopPlay();
+    const lang = new URLSearchParams(window.location.search).get('lang');
+    setMapLanguage(lang === 'en' ? 'en' : 'zh');
+    applyQueryState();
+    renderCurrentState(true);
   });
 }
 /* URL 即状态：?event=&scope=&evidence=&force=&person= 可分享、可后退 */
 function applyQueryState() {
   const qs = new URLSearchParams(window.location.search);
-  const hasStateParams = qs.has('event') || qs.has('scope') || qs.has('evidence') || qs.has('force');
-  if (!hasStateParams) {
-    // A bare map.html (possibly only ?lang=) is the initial default view. After the
-    // first pushState, history holds this entry, so pressing Back lands here: restore
-    // defaults instead of leaving the previous filtered/selected view on screen.
-    let reset = false;
-    if (scopeMode !== 'core') { scopeMode = 'core'; reset = true; }
-    if (evidenceMode !== 'verified') { evidenceMode = 'verified'; reset = true; }
-    const allForceIds = (marchData?.subjects || []).filter(s => s.type === 'force').map(s => s.id);
-    if (allForceIds.length && (activeForces.size !== allForceIds.length || allForceIds.some(id => !activeForces.has(id)))) {
-      activeForces = new Set(allForceIds);
-      reset = true;
-    }
-    if (reset) {
-      rebuildVisibleEvents(null);
-      syncMapFilterButtons();
-    }
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    if (hashParams.has('event') || hashParams.has('place')) {
-      // 裸 URL 但带事件/地名 hash 深链（如 #event=范围外事件）：先归位默认筛选，
-      // 再由 hash 目标自行放宽范围并定位，不能把深链目标冲掉。
-      if (applyHashEvent()) reset = true;
-    } else {
-      const defaultIdx = Math.max(0, sortedEvents.length - 1);
-      if (currentSortedIndex !== defaultIdx) { currentSortedIndex = defaultIdx; reset = true; }
-    }
-    return reset;
-  }
-  let changed = false;
-  let target = null;
-  const scope = qs.get('scope');
+  // Each history entry is a snapshot, not a patch over the previous selection.
+  scopeMode = qs.get('scope') === 'all' ? 'all' : 'core';
   const evidence = qs.get('evidence');
-  if ((scope === 'core' || scope === 'all') && scope !== scopeMode) { scopeMode = scope; changed = true; }
-  if (['verified', 'high', 'all'].includes(evidence) && evidence !== evidenceMode) { evidenceMode = evidence; changed = true; }
+  evidenceMode = ['all', 'high'].includes(evidence) ? evidence : 'verified';
+  const ids = getForcesSorted().map(f => f.id);
   const force = qs.get('force');
-  if (force) {
-    const valid = (marchData?.subjects || []).some(s => s.id === force);
-    if (valid && !activeForces.has(force)) { activeForces.clear(); activeForces.add(force); changed = true; }
-  }
+  const requested = new Set((force || '').split(','));
+  const valid = ids.filter(id => requested.has(id));
+  activeForces = new Set(force === 'none' ? [] : valid.length ? valid : ids);
+  syncForcePanel();
+
   const eventId = qs.get('event');
-  if (eventId && allNormalizedEvents.length) {
-    target = allNormalizedEvents.find(e => e.id === eventId) || null;
-    if (target) {
-      relaxFiltersForEvent(target);
-      changed = true;
-    }
+  const target = allNormalizedEvents.find(e => e.id === eventId);
+  if (target) relaxFiltersForEvent(target);
+  rebuildVisibleEvents(target?.id);
+  syncMapFilterButtons();
+  if (!target) {
+    currentSortedIndex = Math.max(0, sortedEvents.length - 1);
+    applyHashEvent();
   }
-  if (changed) {
-    // A shared URL may change scope/evidence without naming an event; the
-    // visible set must be rebuilt, not just the filter buttons.
-    rebuildVisibleEvents(target ? target.id : null);
-    syncMapFilterButtons();
-  }
-  if (target) {
-    const sortedIdx = sortedEvents.findIndex(e => e.id === target.id);
-    if (sortedIdx >= 0) currentSortedIndex = sortedIdx;
-  }
-  return changed;
 }
-let urlSyncTimer = null;
-let urlSyncReady = false;   // 首屏不写 URL，避免把"当前事件"固化进分享链接
+let urlSyncReady = false;
 let userChangedUrlState = false;
-let urlPushNext = false;  // 下一步同步用 pushState（用户翻页），之后自动清
-let urlHistoryMode = 'replace';  // 'push' = 用户主动翻页（可后退）；'replace' = 拖拽/滤镜
-function syncUrlState(pushHistory = false) {
+let urlPushNext = false;
+function syncUrlState() {
   if (!urlSyncReady || !userChangedUrlState) return;
-  if (pushHistory || urlPushNext) { urlHistoryMode = 'push'; urlPushNext = false; }
-  // Coalesce rapid renders into one history write instead of stacking timers.
-  if (urlSyncTimer) { window.clearTimeout(urlSyncTimer); urlSyncTimer = null; }
-  urlSyncTimer = window.setTimeout(() => {
-    const event = sortedEvents[currentSortedIndex];
-    const qs = new URLSearchParams(window.location.search);
-    qs.set('event', event ? event.id : '');
-    if (!event) qs.delete('event');
-    qs.set('scope', scopeMode);
-    qs.set('evidence', evidenceMode);
-    if (activeForces.size === 1) qs.set('force', [...activeForces][0]);
-    else qs.delete('force');
-    const url = window.location.pathname + '?' + qs.toString() + window.location.hash;
-    try {
-      if (urlHistoryMode === 'push' && window.location.href !== new URL(url, window.location.href).href) {
-        window.history.pushState(null, '', url);
-      } else {
-        window.history.replaceState(null, '', url);
-      }
-    } catch (e) { /* file:// 下忽略 */ }
-    userChangedUrlState = false;
-    urlHistoryMode = 'replace';
-  }, 220);
+  // Commit explicit actions now: no pending timer can rewrite a restored entry.
+  const method = urlPushNext ? 'pushState' : 'replaceState';
+  userChangedUrlState = urlPushNext = false;
+  const url = new URL(window.location.href);
+  const qs = url.searchParams;
+  const event = sortedEvents[currentSortedIndex];
+  if (event) qs.set('event', event.id);
+  else qs.delete('event');
+  qs.set('scope', scopeMode);
+  qs.set('evidence', evidenceMode);
+  if (activeForces.size === getForcesSorted().length) qs.delete('force');
+  else qs.set('force', [...activeForces].sort().join(',') || 'none');
+  const hash = new URLSearchParams(url.hash.slice(1));
+  if (hash.has('event') || hash.has('place')) {
+    hash.delete('event');
+    hash.delete('place');
+    url.hash = hash.toString();
+  }
+  if (url.href === window.location.href) return;
+  try { window.history[method](window.history.state, '', url.href); }
+  catch (error) { console.warn('地图链接未能同步', error); }
 }
 function applyHashEvent() {
   const raw = window.location.hash.replace(/^#/, '');
@@ -752,7 +748,12 @@ function focusPlace(placeName) {
     rebuildVisibleEvents(target.id);
   }
   const idx = sortedEvents.findIndex(e => e.id === target.id);
-  if (idx >= 0) { currentSortedIndex = idx; renderCurrentState(true); }
+  if (idx >= 0) {
+    stopPlay();
+    currentSortedIndex = idx;
+    userChangedUrlState = true;
+    renderCurrentState(true);
+  }
 
   // 消歧提示优先于地图操作，保证 UI 反馈不依赖地图动画成功
   const hint = document.getElementById('place-hint');
@@ -926,7 +927,13 @@ function reconcileMarkers(events, latestByForce) {
     const markerTitle = `${getEventTitle(event)}｜${getDisplayDate(event)}｜${getSubjectName(force)}`;
     if (!markerById.has(event.id)) {
       const marker = L.marker(adjusted, { icon:makeEventIcon(event, force, status), zIndexOffset:status.zIndex, title:markerTitle, alt:markerTitle, keyboard:true }).addTo(map).bindPopup(getPopupHTML(event, force), { className:'mono-popup' });
-      marker.on('click', () => { currentSortedIndex = event._globalOrder - 1; renderCurrentState(false); marker.openPopup(); });
+      marker.on('click', () => {
+        stopPlay();
+        currentSortedIndex = event._globalOrder - 1;
+        userChangedUrlState = true;
+        renderCurrentState(false);
+        marker.openPopup();
+      });
       markerById.set(event.id, { marker, statusKey:status.key, title:markerTitle });
     } else {
       const rec = markerById.get(event.id);
