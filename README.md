@@ -35,13 +35,12 @@ python tools/check_project.py
 - **会师红旗特效**：凡涉及会师的事件，地图上会浮现红旗，经过淡入、轻微抖动、静止、淡出后继续播放。
 - **统一军团颜色**：每一路线固定颜色，人物、战役、会议、牺牲等事件都继承所在路线颜色。
 - **下属部队展示**：右侧路线面板展示各路红军下属部队，采用小型标签，不额外设置勾选项。
-- **首页即博物馆**：`index.html` 直接进入 `museum.html`；`map.html` 互动路线地图、`index-en.html` 英文路线页、`museum-immersive.html` 长征长卷均保留。另有一个可选的主题入口 `explore.html`（按人物/部队/地点/事件四类问题切入，深链到博物馆或地图），默认不启用，可单独打开。
+- **首页即博物馆**：`index.html` 直接进入 `museum.html`；`map.html` 互动路线地图、`index-en.html` 英文路线页、`museum-immersive.html` 长征长卷均保留。另有一个「从这里进入」入口 `explore.html`（按人物/部队/地点/事件四类问题切入，深链到博物馆或地图），已接入全站导航。
 - **手机端极简模式**：手机端只保留地图与底部播放条，避免卡片遮挡地图。
 - **全局时间播放与动态统计**：底部时间轴按事件时间推进；参征、损失、歼俘敌、里程等统计按当前进度实时更新，约数与明确数字分开说明。
 - **诗句落到现场**：《七律·长征》相关诗句随事件在详情卡中呈现，并触发地图叙事横幅（数据层 `poem` 字段，9 条）。
 - **中英文切换**：页面右上角 `English` / `中文` 就地切换文案与日期格式；英文入口 `index-en.html` 落到 `map.html?lang=en`，与中文页共用同一份标记，避免双份 HTML 漂移。
 - **本地数据编辑器**：后台可编辑事件、主体、颜色、下属部队、结果/损失与统计字段，并导出 `data_edit` 兼容的 `events.csv` / `subjects.csv`；公开页面不放后台入口，本地使用时直接打开 `admin/index.html`。导出的 JSON 仅作预览，不直接替换生成文件。
-- **从这里进入（可选入口）**：`explore.html` 按人物/部队/地点/事件四类问题切入，深链到博物馆或地图，已接入全站导航。
 - **数字博物馆**：`museum.html` 以“总序厅 → 路线展板 → 英烈画像墙 → 人物时间线 → 暗线代价 → 战役转折 → 地点档案 → 资料层 → 策展方法 → 纪念空间”的层级组织内容，`red-map` 路线展板（现属红飘带项目）是第一展厅的核心展板。
 - **长征长卷**：`museum-immersive.html` 以七章纵向滚动叙事呈现「火种 → 分路 → 围堵 → 渡险 → 名字 → 会师 → 纪念」，使用内联 SVG 与 `css/scroll.css`，不依赖 WebGL；打开即读，无需键盘/滚轮漫游操作说明。
 - **资料总目录**：博物馆内新增人物、地点、事件、部队四类模块列表，可搜索、统计、跳转到人物详情或路线地图。
@@ -223,22 +222,31 @@ python tools\check_project.py
 .
 ├── index.html                    # 首页跳转到数字博物馆
 ├── map.html                      # 中文互动路线地图
-├── index-en.html                 # 英文页面
-├── museum.html                   # 数字博物馆
+├── index-en.html                 # 英文入口（落到 map.html?lang=en）
+├── museum.html                   # 数字博物馆（首页）
 ├── museum-immersive.html         # 长征长卷（无 WebGL 的叙事滚动）
-├── css/style.css                 # 前台样式
+├── explore.html                  # 「从这里进入」四类问题入口
+├── css/shell.css                 # 全站导航/外壳样式
+├── css/style.css                 # 地图页样式
 ├── css/museum.css                # 数字博物馆样式
 ├── css/scroll.css                # 长征长卷样式（叙事滚动，无 WebGL）
+├── css/explore.css               # explore 入口样式
+├── js/shell.js                   # 全站外壳脚本（导航/减弱动效）
 ├── js/shared.js                  # 共享转义/数字/安全链接小工具
 ├── js/map-state.js               # 地图范围与筛选规则的纯函数
-├── js/app.js                     # 前台交互逻辑
+├── js/app.js                     # 地图页交互逻辑
 ├── js/museum.js                  # 数字博物馆交互逻辑
 ├── js/scroll.js                  # 长征长卷交互（进度轨/淡入/名字墙）
-├── data/long_march_events.json   # 前台读取的数据文件
-├── data_edit/                    # 人工维护表格
+├── js/explore.js                 # explore 入口交互
+├── data/long_march_events.json   # 前台读取的数据文件（生成产物）
+├── data_edit/                    # 人工维护表格（唯一可编辑数据层）
 ├── admin/                        # 本地数据编辑器
-├── tools/                        # 表格转 JSON 与项目检查脚本
-├── tools/import_steam_timeline.py # Steam 时间线候选导入脚本
+├── tools/                        # 表格转 JSON、项目检查、门禁脚本
+├── docs/architecture.md          # 架构图与模块边界
+├── docs/ROADMAP.md               # 分阶段路线图（P0–P3）
+├── docs/EDITING_GUIDE.md         # 数据编辑说明
+├── docs/AUDIT_REPORT.md          # 审计报告（历史）
+├── docs/history/                 # 旧版 STATUS / HANDOFF 条目归档
 ├── docs/STEAM_TEXT_EXTRACTION.md # Steam/Unreal 文本抽取说明
 ├── docs/readme-home.png          # 首页展示图
 ├── docs/readme-home-en.png       # 英文首页展示图
@@ -258,8 +266,11 @@ AGENTS.md
 → DECISIONS.md
 → PROVENANCE_STATUS.md
 → docs/architecture.md
+→ docs/ROADMAP.md
 → data_edit/*.csv
 ```
+
+历史更新条目在 `docs/history/`（`STATUS.md` / `HANDOFF.md` 只保留当前状态与最近几条更新）。
 
 Git 是长期 canonical state。历史候选线索、外部图片许可状态和人工审校待办不能只保存在聊天里。
 
