@@ -33353,7 +33353,7 @@
         "relatedEventIds": [],
         "relatedPersonIds": [],
         "actionLabel": "查看资料规则",
-        "actionHref": "EDITING_GUIDE.md",
+        "actionHref": "docs/EDITING_GUIDE.md",
         "sort": 10,
         "sourceIds": []
       },
@@ -33479,7 +33479,7 @@
         "relatedEventIds": [],
         "relatedPersonIds": [],
         "actionLabel": "查看方法说明",
-        "actionHref": "EDITING_GUIDE.md",
+        "actionHref": "docs/EDITING_GUIDE.md",
         "sort": 10,
         "sourceIds": []
       },
