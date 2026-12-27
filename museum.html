@@ -61,7 +61,7 @@
         <div class="metric"><strong id="metric-costs">--</strong><span>代价记录</span></div>
       </section>
 
-      <section class="curatorial-map" aria-label="策展路径">
+      <section class="curatorial-map" id="curatorial-map" aria-label="策展路径">
         <div class="curatorial-copy">
           <p class="eyebrow">策展路径</p>
           <h2>行进有其方向，胜利自有代价</h2>
@@ -77,7 +77,7 @@
         </div>
         <div class="route-layout">
           <div class="live-map-panel">
-            <iframe title="红飘带项目路线地图" src="map.html?embed=1" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+            <iframe title="红飘带项目路线地图" data-src="map.html?embed=1" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
           </div>
           <div class="route-copy" id="route-exhibit"></div>
         </div>
@@ -89,7 +89,7 @@
           <h2 id="catalog-title">人物、地点、事件、部队</h2>
         </div>
         <div class="catalog-toolbar">
-          <div class="catalog-tabs" id="catalog-tabs" aria-label="资料模块"></div>
+          <div class="catalog-tabs" id="catalog-tabs" role="group" aria-label="资料模块"></div>
           <label class="catalog-search">
             <span>搜索</span>
             <input id="catalog-search" type="search" autocomplete="off" placeholder="输入名称、地点、部队或关键词">

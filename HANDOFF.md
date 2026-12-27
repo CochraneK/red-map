@@ -58,6 +58,14 @@ python tools/browser_gate.py
 - `tools/browser_gate.py`: `wait_map_ready()` waits for `window.marchMap.sortedEvents().length > 0 && urlSyncReady`; new `check_force_history()` covers single-route deep link, prev, clear-all (`force=none`), multi-route, back/forward, language back/forward, reload, keyboard `ArrowLeft`, select-all, and `#place=` deep link + place search + reload.
 - No data/source/coordinate/certainty/baseline changes; `PROVENANCE_STATUS.md` unchanged. `pipeline.py`, 23 unit tests and `browser_gate.py --no-lighthouse` (5 pages) are green.
 
+## 2026-12-28 update — museum halls render near the viewport; Lighthouse budget green (v58)
+
+- `js/museum.js`: `initMuseum()` renders only the first screen eagerly (hero, metrics, hall nav, route exhibit) and calls `renderSectionWhenNear(id, render)` for `curatorial-map` / `catalog` / `martyrs` / `persons` / `costs` / `turning_points` / `places` / `archive` / `method` / `memorial`: an IntersectionObserver (`rootMargin: '60% 0px'`) renders the hall once, when its section approaches the viewport. `initDeferredMap()` sets the `#route` iframe `src` from `data-src` the same way. `bindImageFallbacks()` is a single delegated `error` listener guarded by `bindImageFallbacks.bound` so lazily rendered images still get the fallback class.
+- `css/museum.css`: `content-visibility: auto; contain-intrinsic-size: auto 720px` on the below-the-fold sections (route, curatorial-map, catalog … memorial). `#new-longmarch` stays visible and puts `content-visibility` on `.new-longmarch-panel` instead — axe reads contrast of skipped content against the page background and would report false failures under the dark gradient. `.loading` is a small bottom pill. `--museum-hero-image` is `docs/readme-home.webp` (89 KB WebP from the 345 KB PNG); `data_edit/visual_assets.csv` points at the same file.
+- `museum.html`: `#catalog-tabs` has `role="group"`; `#curatorial-map` gained an id; the route iframe uses `data-src="map.html?embed=1"`.
+- `tools/browser_gate.py`: the local gate server gzips `.html/.css/.js/.json/.svg/.txt/.md/.geojson` (as GitHub Pages does); the museum interaction probes scroll to `#catalog` / `#martyrs` and wait for the lazy hall before clicking. `check_force_history()` unchanged.
+- Gate on this machine: Lighthouse perf 0.81–0.93 (≥0.75), acc 0.96 (≥0.90), LCP 3.1–3.2 s (≤4 s), CLS 0; axe, visual diff, URL history and mobile green. No data/source/coordinate/certainty changes beyond the hero image file reference; `PROVENANCE_STATUS.md` unchanged.
+
 ## Older update entries
 
 - `docs/history/HANDOFF-v30-v54.md` — 2026-11-22 to 2026-12-16 update notes (v30–v54).
