@@ -73,6 +73,13 @@ python tools/browser_gate.py
 - `tools/browser_gate.py`: `BASELINE_SUFFIX = "-linux" if sys.platform.startswith("linux") else ""` — baseline files are per platform (`<name>.png` local Windows/Edge, `<name>-linux.png` CI).
 - `.github/workflows/baselines.yml`: `workflow_dispatch` or the `baselines` label on a PR; runs `python tools/browser_gate.py --update --no-lighthouse` with `CI: ""` on ubuntu-latest and uploads `tests/baselines/*.png` as artifact `baselines-linux`; commit the `*-linux.png` files. The first cloud gate failure was only `explore: 视觉回归差异 4.91% > 0.5%` (Windows font vs Noto Sans CJK); the tolerance was not raised.
 
+## 2026-12-28 update — 入口收敛：explore 并进首页（v59）
+
+- `museum.html`：导航去掉「从这里进入」；在 `#route` 之前新增 `#enter` 展厅——四组链接清单（从一个人开始 / 从一支队伍开始 / 从一个地点开始 / 从一件事开始），由 `js/museum.js::renderEnterHall()` 渲染（`renderSectionWhenNear('enter', …)`，`#enter` 加入 `content-visibility: auto` 列表）：人物 8 个、部队 12 支全部、地点 8 个、事件 6 个。链接沿用旧 explore 的深链：人物 → `museum.html?person=<id>#persons`，部队 → `museum.html?force=<id>#catalog`，地点 → `map.html#place=<name>`，事件 → `map.html#event=<id>`；人物/地点组尾有「全部 N 个人物 →」「全部地点 →」。
+- 锚点与懒渲染：`.hall-section` 加 `scroll-margin-top: calc(var(--ds-nav-h, 46px) + 10px)`（锚点不再落到吸顶导航下面）；v58 的懒渲染会改变上方展厅高度、把锚点目标推偏，`js/museum.js` 新增 `alignHashTarget()` / `noteHashNavigation()`：初始化带 hash 或 hashchange 后 1.5 秒内，每个展厅渲染完把 hash 目标重新对齐一次。手机（≤720px）上 `#enter` 每组只显示前 6 条（CSS `:nth-child(n+7)`）。
+- `explore.html` 改为跳转页（`museum.html#enter`，照 `index.html` 的写法）；`js/explore.js`、`css/explore.css`、`tests/baselines/explore.png`、`tests/baselines/explore-linux.png` 删除；`tools/check_project.py`、`tests/test_frontend_modules.py`、`tools/browser_gate.py`（PAGES 4 页，结束行改成 `len(PAGES)`）同步去掉 explore；`css/shell.css` 去掉 `.ex-card-*` / `.ex-footer` 规则；README、`docs/architecture.md` 更新。
+- 远端清理：删除已合并的 `origin/chore/ai-native-provenance-gates`（PR #1 已合并）；仓库 description 补为「红飘带项目 · 长征数字博物馆：静态数字历史与数字策展原型（550 条史实事件、150 位人物，数据表 → JSON 生成）」。
+
 ## Older update entries
 
 - `docs/history/HANDOFF-v30-v54.md` — 2026-11-22 to 2026-12-16 update notes (v30–v54).

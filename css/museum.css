@@ -65,7 +65,7 @@ a { color: inherit; }
 .hero-actions a { text-decoration: none; padding: 10px 14px; border-radius: 999px; background: rgba(255,250,240,.92); color: #1f211f; font-weight: 800; font-size: 13px; }
 
 /* 首屏以下的展厅在屏外不参与布局，滚动接近时才渲染；高度用估计值占位（v58 性能） */
-#route, #curatorial-map, #catalog, #martyrs, #persons, #costs, #turning_points, #places, #archive, #method, #memorial {
+#route, #enter, #curatorial-map, #catalog, #martyrs, #persons, #costs, #turning_points, #places, #archive, #method, #memorial {
   content-visibility: auto;
   contain-intrinsic-size: auto 720px;
 }
@@ -84,9 +84,25 @@ a { color: inherit; }
 .lane-card strong { display: block; margin-top: 8px; font-size: 28px; }
 .lane-card p { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
 
-.hall-section { padding: 58px min(6vw, 72px); border-bottom: 1px solid var(--line); }
+.hall-section { padding: 58px min(6vw, 72px); border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--ds-nav-h, 46px) + 10px); }
 .section-heading { max-width: 780px; margin-bottom: 26px; }
 .section-heading h2 { margin: 0; font-size: clamp(28px, 4vw, 46px); line-height: 1.15; }
+/* 从这里进入（v59：原 explore 页并入首页）：四组链接清单，不再单开一页，也不再堆卡片 */
+.enter-hall { background: #f7f5ee; }
+.enter-lead { margin: -8px 0 26px; max-width: 720px; color: var(--muted); line-height: 1.75; }
+.enter-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 26px 30px; }
+.enter-group-title { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--red-deep); font-size: 12px; letter-spacing: .08em; }
+.enter-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.enter-link { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px dotted var(--line); text-decoration: none; color: var(--ink); }
+.enter-link strong { font-size: 15px; font-weight: 800; line-height: 1.4; }
+.enter-link span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.enter-link:hover strong, .enter-link:focus-visible strong { color: var(--red); }
+.enter-more { display: inline-block; margin-top: 10px; color: var(--red-deep); font-size: 12px; font-weight: 800; text-decoration: none; }
+.enter-more:hover, .enter-more:focus-visible { text-decoration: underline; }
+@media (max-width: 720px) {
+  /* 手机上入口清单只留每组前 6 条：30 多条链接要占两屏多 */
+  .enter-list li:nth-child(n+7) { display: none; }
+}
 .route-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, .55fr); gap: 22px; align-items: stretch; }
 .live-map-panel { min-height: 560px; border: 1px solid var(--line); background: #201914; box-shadow: var(--shadow); overflow: hidden; }
 .live-map-panel iframe { width: 100%; height: 100%; border: 0; display: block; }

@@ -1,7 +1,7 @@
 /**
  * 红飘带项目 · 页面共享的纯工具
  * - 无 DOM 状态、无网络请求，只做字符串/格式化/链接安全判断。
- * - 由各页面在自身脚本之前加载，避免 app/museum/admin/explore 各写一份转义逻辑。
+ * - 由各页面在自身脚本之前加载，避免 app/museum/admin 各写一份转义逻辑。
  */
 (function (global) {
   'use strict';

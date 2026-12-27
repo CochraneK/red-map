@@ -108,7 +108,6 @@ class ScriptWiringTests(unittest.TestCase):
         cases = {
             "map.html": ["js/shared.js", "js/map-state.js", "js/app.js"],
             "museum.html": ["js/shared.js", "js/museum.js"],
-            "explore.html": ["js/shared.js", "js/explore.js"],
             "admin/index.html": ["../js/shared.js", "admin.js"],
         }
         for page, scripts in cases.items():

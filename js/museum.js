@@ -1,6 +1,10 @@
 const DATA_URL = 'data/long_march_events.json';
 const REFERENCES_URL = 'data/references.json';
 const CATALOG_PAGE_SIZE = 36;
+/* v59：原 explore 页「从这里进入」并入首页的四组入口（人物 / 部队 / 地点 / 事件） */
+const ENTER_PERSON_PICK = ['dongzhengtang', 'yangjingyu', 'zhaoyiman', 'fengbaiju', 'zengsheng', 'liu_zhidan', 'xie_zichang', 'xiao_yedan'];
+const ENTER_PLACE_PICK = ['贵州遵义', '甘肃会宁', '江西于都', '四川小金两河口', '四川松潘毛儿盖', '四川若尔盖包座', '云南皎平渡', '甘肃宕昌哈达铺'];
+const ENTER_EVENT_PICK = ['rf_19341010_ruijin', 'en_19341010_encirclement', 'ev_wxyj_19370120', 'ev_dkb_19400223', 'ev_qy_193304', 'ev_dj_19431202'];
 const { setText, formatNumber, escapeHTML, escapeAttr, safeHref } = RedMap;
 
 let museumData = null;
@@ -64,6 +68,22 @@ function initDeferredMap() {
   observer.observe(target);
 }
 
+/* 懒渲染会改变上方展厅的高度，锚点跳转（#enter / #catalog …）会被推偏：渲染后把 hash 目标再对齐一次（v59） */
+let hashAlignUntil = 0;
+function alignHashTarget() {
+  if (Date.now() > hashAlignUntil || !location.hash) return;
+  const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!target) return;
+  const offset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  const delta = target.getBoundingClientRect().top - offset;
+  if (Math.abs(delta) > 2) window.scrollTo(0, window.scrollY + delta);
+}
+function noteHashNavigation() {
+  hashAlignUntil = Date.now() + 1500;
+  alignHashTarget();
+}
+window.addEventListener('hashchange', noteHashNavigation);
+
 /* 展厅接近视口时才渲染（v58 性能）：首屏只渲染路线展板，其余展厅滚动到附近再生成 DOM */
 function renderSectionWhenNear(sectionId, render) {
   const section = document.getElementById(sectionId);
@@ -72,6 +92,7 @@ function renderSectionWhenNear(sectionId, render) {
     if (!entries.some(entry => entry.isIntersecting)) return;
     observer.disconnect();
     render();
+    alignHashTarget();
   }, { rootMargin: '60% 0px' });
   observer.observe(section);
 }
@@ -114,6 +135,8 @@ async function initMuseum() {
     renderHallNav();
     renderRouteExhibit();
     // 首屏以下的展厅接近视口才渲染：一次把 550 事件 / 150 人物 / 135 来源全渲染要占主线程 1s+（v58 性能）
+    if (location.hash) noteHashNavigation();
+    renderSectionWhenNear('enter', renderEnterHall);
     renderSectionWhenNear('curatorial-map', renderCuratorialLanes);
     renderSectionWhenNear('catalog', renderModuleCatalog);
     renderSectionWhenNear('martyrs', renderMartyrWall);
@@ -154,6 +177,70 @@ function renderHallNav() {
   // 反馈(2026-05-28)：追加「新长征」视角入口
   halls.push({ id: 'new-longmarch', title: '新长征' });
   nav.innerHTML = halls.map(h => `<a href="#${escapeAttr(h.id)}">${escapeHTML(h.title)}</a>`).join('');
+}
+
+function enterGroup(title, items, more) {
+  if (!items.length) return '';
+  return `<div class="enter-group">
+    <h3 class="enter-group-title">${escapeHTML(title)}</h3>
+    <ul class="enter-list">${items.map(item => `<li><a class="enter-link" href="${escapeAttr(item.href)}"><strong>${escapeHTML(item.title)}</strong><span>${escapeHTML(item.meta || '')}</span></a></li>`).join('')}</ul>
+    ${more ? `<a class="enter-more" href="${escapeAttr(more.href)}">${escapeHTML(more.label)}</a>` : ''}
+  </div>`;
+}
+
+/* 原 explore 页的四组入口：链接清单，不再是卡片墙（v59） */
+function renderEnterHall() {
+  const box = document.getElementById('enter-groups');
+  if (!box) return;
+  const persons = ENTER_PERSON_PICK
+    .map(id => museumData.persons.find(p => p.id === id))
+    .filter(Boolean)
+    .map(p => {
+      const force = p.forceId ? getSubject(p.forceId) : null;
+      const n = getPersonEvents(p.id).length;
+      return {
+        href: `museum.html?person=${encodeURIComponent(p.id)}#persons`,
+        title: p.name,
+        meta: [force ? localized(force, 'shortName', 'name') : '', n ? `${n} 个事件` : ''].filter(Boolean).join(' · ')
+      };
+    });
+  const forces = museumData.subjects
+    .filter(s => s.type === 'force')
+    .map(f => {
+      const n = museumData.events.filter(e => e.forceId === f.id).length;
+      return {
+        href: `museum.html?force=${encodeURIComponent(f.id)}#catalog`,
+        title: f.name,
+        meta: [f.group || (f.isEnemy ? '敌军' : ''), n ? `${n} 个事件` : '框架待补'].filter(Boolean).join(' · ')
+      };
+    });
+  const byPlace = {};
+  museumData.events.forEach(e => {
+    const name = e.location && e.location.name;
+    if (name) (byPlace[name] || (byPlace[name] = [])).push(e);
+  });
+  const places = ENTER_PLACE_PICK
+    .map(name => ({ name, events: byPlace[name] || [] }))
+    .filter(x => x.events.length)
+    .map(x => ({
+      href: `map.html#place=${encodeURIComponent(x.name)}`,
+      title: x.name,
+      meta: `${x.events.length} 个事件`
+    }));
+  const events = ENTER_EVENT_PICK
+    .map(id => museumData.events.find(e => e.id === id))
+    .filter(Boolean)
+    .map(e => ({
+      href: `map.html#event=${encodeURIComponent(e.id)}`,
+      title: e.title || e.id,
+      meta: `${(e.date || '').replace(/-/g, '.')}${e.type ? ' · ' + e.type : ''}`
+    }));
+  box.innerHTML = [
+    enterGroup('从一个人开始', persons, { href: '#persons', label: `全部 ${museumData.persons.length} 个人物 →` }),
+    enterGroup('从一支队伍开始', forces, null),
+    enterGroup('从一个地点开始', places, { href: '#places', label: '全部地点 →' }),
+    enterGroup('从一件事开始', events, null)
+  ].join('');
 }
 
 function renderCuratorialLanes() {
