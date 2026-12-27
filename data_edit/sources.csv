@@ -36,7 +36,7 @@ src_xiezichang_xinhua,谢子长：陕北红军和苏区创建人之一,新华网
 src_luonanhui_xinhua,喋血长征的青年将军——罗南辉,新华网,https://www.xinhuanet.com/politics/2018-10/13/c_1123553410.htm,用于罗南辉在会师前后相关阻击战牺牲。,authoritative,新华网,2018,,网页,,2026-11-23,,1
 src_women_redarmy_81,长征中的女红军,中国军网,https://www.81.cn/2016czsl80/2016-08/02/content_7188181.htm,用于贺子珍、邓颖超、蔡畅、康克清、刘英、李坚真等女红军长征线索。,authoritative,中国军网,2016,,网页,,2026-11-23,,6
 src_pengdehuai_people,彭德怀与长征,中国共产党新闻网/人民网,https://cpc.people.com.cn/GB/69112/78233/78687/78976/5421212.html,用于彭德怀在长征与陕北战役中的指挥线索。,authoritative,中国共产党新闻网,,,网页,,2026-11-23,,1
-src_steam_longmarch_1934_1936,《长征1934-1936》本地游戏文本抽取,Steam 本地安装文件 / Unreal 数据资产抽取,docs/STEAM_TEXT_EXTRACTION.md,仅作线索来源；正式采用前应继续用权威党史资料复核。导入事件已压缩改写为短策展文案。,game_text,游戏《长征 1934-1936》文本,—,,数据库,,,,72
+src_steam_longmarch_1934_1936,《长征1934-1936》本地游戏文本抽取,Steam 本地安装文件 / Unreal 数据资产抽取,docs/STEAM_TEXT_EXTRACTION.md,仅作线索来源；正式采用前应继续用权威党史资料复核。导入事件已压缩改写为短策展文案。,game_text,游戏《长征 1934-1936》文本,—,,数据库,,,,69
 src_wxyj_dswxyjy,中国工农红军西路军（中央党史和文献研究院）,中央党史和文献研究院,https://www.dswxyjy.org.cn/n1/2020/0914/c244523-31860754.html,西路军西渡黄河、倪家营子、梨园口、石窝分兵、星星峡时间线,authoritative,中共中央党史和文献研究院,2020,,网页,,2026-11-23,,7
 src_wxyj_people_dangshi,西路军历史（人民网党史）,人民网·中国共产党新闻网,https://dangshi.people.com.cn/BIG5/n1/2019/0223/c85037-30898568-4.html,西路军总人数、结局与历史评价,authoritative,人民网·党史频道,2019,,网页,,2026-11-23,,2
 src_wxyj_cctv,西路军·西渡黄河（央视网）,央视网,https://tv.cctv.com/v/v1/VIDEdmFT86EHu9ewPUPGJspN190824.html,靖远虎豹口渡河地点参考,authoritative,,,,网页,,2026-11-23,,1
@@ -134,3 +134,6 @@ src_shaanbei_sxlib_ch5_wrong_purge,《西北革命根据地史》第五章第四
 src_shaanbei_sxlib_ch6_purge_correction,《西北革命根据地史》第六章第一节四、纠正西北革命根据地的错误“肃反”,陕西省图书馆·地方资源全文图书（中共陕西省委党史研究室编，陕西人民出版社2014）,https://www.sxlib.org.cn/dfzy/jzk/qwts_5725/xbgmgjds/201809/t20180920_978982.html,官方党史逐字在线全文（委托方称“第五章第四节”，实际页面内容为第六章第一节第四目，已按实际章节标注）。版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。,authoritative,,,,,,,,2
 src_shaanbei_sxlib_ch6_east,《西北革命根据地史》第六章第三节一、东征战役,陕西省图书馆·地方资源全文图书（中共陕西省委党史研究室编，陕西人民出版社2014）,https://www.sxlib.org.cn/dfzy/jzk/qwts_5725/xbgmgjds/201809/t20180920_978977.html,官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。,authoritative,,,,,,,,3
 src_shaanbei_sxlib_ch6_west,《西北革命根据地史》第六章第三节二、西征战役,陕西省图书馆·地方资源全文图书（中共陕西省委党史研究室编，陕西人民出版社2014）,https://www.sxlib.org.cn/dfzy/jzk/qwts_5725/xbgmgjds/201809/t20180920_978976.html,官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。,authoritative,,,,,,,,1
+src_gsds_sgb_tw_1933,1933年3月8日，中共陕甘边区特委、陕甘边区特委军事委员会成立,甘肃省红色纪念馆（甘肃党史网）·甘肃党史上的今天,http://gsds.gov.cn/gsshsjng/gsdssdjt/20190308/1901228607078f.htm,用于陕甘边特委成立日期（1933-03-08）、特委书记金理科、军委书记习仲勋。,authoritative,刘斌,,2026-03-08,网页,,2026-12-28,,1
+src_yinchuan_ds_sgb_2017,陕甘边区革命委员会在照金的重建及其历史地位,银川党史网（中共银川市委党史研究室）,https://dsyjs.yinchuan.gov.cn/dsyj/dstd/201710/t20171030_536743.htm,用于 1933-04-05 陕甘边区工农兵代表大会在照金薛家寨召开、革命委员会重建（周冬至主席、习仲勋副主席）及下属机构。,authoritative,,,2017-10-30,网页,,2026-12-28,,1
+src_cac_hongjun_hunan_2016,红军长征在湖南大事纪实：万里征程从此始,中央网络安全和信息化委员会办公室（转《湖南日报》）,https://www.cac.gov.cn/2016-08/22/c_1119423264.htm,用于红六军团 1934-08-07 从江西遂川横石出发、8-11 中午抵达桂东寨前圩、8-12 寨前圩河滩誓师大会并成立红六军团领导机关。,authoritative,,,2016-08-22,网页,,2026-12-28,,1

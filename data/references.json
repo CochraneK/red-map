@@ -1,6 +1,6 @@
 {
- "accessedDate": "2026-11-23",
- "count": 135,
+ "accessedDate": "2026-12-28",
+ "count": 138,
  "references": [
   {
    "id": "src_cpc_century",
@@ -607,7 +607,7 @@
    "accessed": "",
    "sourceType": "game_text",
    "citedDetail": "",
-   "usageCount": "72",
+   "usageCount": "69",
    "note": "仅作线索来源；正式采用前应继续用权威党史资料复核。导入事件已压缩改写为短策展文案。"
   },
   {
@@ -2161,6 +2161,54 @@
    "citedDetail": "",
    "usageCount": "1",
    "note": "官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。"
+  },
+  {
+   "id": "src_gsds_sgb_tw_1933",
+   "author": "刘斌",
+   "title": "1933年3月8日，中共陕甘边区特委、陕甘边区特委军事委员会成立",
+   "publisher": "甘肃省红色纪念馆（甘肃党史网）·甘肃党史上的今天",
+   "year": "",
+   "pubDate": "2026-03-08",
+   "edition": "",
+   "mediaType": "网页",
+   "url": "http://gsds.gov.cn/gsshsjng/gsdssdjt/20190308/1901228607078f.htm",
+   "accessed": "2026-12-28",
+   "sourceType": "authoritative",
+   "citedDetail": "",
+   "usageCount": "1",
+   "note": "用于陕甘边特委成立日期（1933-03-08）、特委书记金理科、军委书记习仲勋。"
+  },
+  {
+   "id": "src_yinchuan_ds_sgb_2017",
+   "author": "",
+   "title": "陕甘边区革命委员会在照金的重建及其历史地位",
+   "publisher": "银川党史网（中共银川市委党史研究室）",
+   "year": "",
+   "pubDate": "2017-10-30",
+   "edition": "",
+   "mediaType": "网页",
+   "url": "https://dsyjs.yinchuan.gov.cn/dsyj/dstd/201710/t20171030_536743.htm",
+   "accessed": "2026-12-28",
+   "sourceType": "authoritative",
+   "citedDetail": "",
+   "usageCount": "1",
+   "note": "用于 1933-04-05 陕甘边区工农兵代表大会在照金薛家寨召开、革命委员会重建（周冬至主席、习仲勋副主席）及下属机构。"
+  },
+  {
+   "id": "src_cac_hongjun_hunan_2016",
+   "author": "",
+   "title": "红军长征在湖南大事纪实：万里征程从此始",
+   "publisher": "中央网络安全和信息化委员会办公室（转《湖南日报》）",
+   "year": "",
+   "pubDate": "2016-08-22",
+   "edition": "",
+   "mediaType": "网页",
+   "url": "https://www.cac.gov.cn/2016-08/22/c_1119423264.htm",
+   "accessed": "2026-12-28",
+   "sourceType": "authoritative",
+   "citedDetail": "",
+   "usageCount": "1",
+   "note": "用于红六军团 1934-08-07 从江西遂川横石出发、8-11 中午抵达桂东寨前圩、8-12 寨前圩河滩誓师大会并成立红六军团领导机关。"
   }
  ]
 }

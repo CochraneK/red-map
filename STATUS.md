@@ -5,9 +5,9 @@
 
 ## 现在是什么（2026-12-28）
 
-- 版本：**v59**（2026-12-28，入口收敛：explore 并进首页、导航去掉「从这里进入」），线上 Pages 是 v59（550 events）。
+- 版本：**v60**（2026-12-28，数据：3 条游戏线索补独立党史源并升级为 high，PR #4 待合并），线上 Pages 仍是 v59（550 events）。v59（2026-12-28，入口收敛：explore 并进首页、导航去掉「从这里进入」）。
 - 形态：静态数字历史 / 数字策展原型。`museum.html` 是唯一首页（`index.html` 跳转过去），`map.html` 是第二视图，`museum-immersive.html` 是长征长卷，`index-en.html` 落到 `map.html?lang=en`；原 `explore.html` 的「从这里进入」已并入博物馆首页 `#enter` 展厅（四组链接清单），旧地址跳到 `museum.html#enter`；`admin/index.html` 是本地数据编辑器，不对外。
-- 数据：12 subjects / 135 sources / 550 enabled events / 150 persons / 10 halls / 99 visuals / 384 gazetteer（55 条消歧）/ 15 variant groups；288 条 high 记录、72 条 game-only low 记录、48 条 review ledger 决策（本地私有）。
+- 数据：12 subjects / 138 sources / 550 enabled events / 150 persons / 10 halls / 99 visuals / 384 gazetteer（55 条消歧）/ 15 variant groups；291 条 high 记录、69 条 game-only low 记录、48 条 review ledger 决策（本地私有）。
 - 生成链：`data_edit/*.csv` → `python tools/pipeline.py` → `data/long_march_events.json`（确定性，可复现）。
 - 性能：museum 首屏只渲染首屏（主视觉、概览、路线展板）；策展路径、资料目录、英烈墙、人物、成本、转折、地点、档案、方法、纪念这些展厅接近视口才渲染，路线地图 iframe 接近视口才加载（v58）。Lighthouse 移动端：perf 0.81–0.93、LCP 3.1–3.2s、TBT 110–760ms、acc 0.96、CLS 0（同机多次有波动）。
 
@@ -21,7 +21,7 @@
 ## 当前未决（按优先级）
 
 1. 数据缺口（都要外部史料或批量作业，不是代码改动）：
-   - 40 条 `certainty=low` 事件全部只挂了游戏文本源 `src_steam_longmarch_1934_1936`，升 certainty 需逐条找到独立来源；
+   - 37 条 `certainty=low` 事件全部只挂了游戏文本源 `src_steam_longmarch_1934_1936`，升 certainty 需逐条找到独立来源（v60 已升级 3 条：陕甘边特委成立、陕甘边区革命委员会重建、红六军团抵寨前圩）；
    - 敌军 / 纪念设施坐标：16 处纪念设施里 13 处 POI 精确定位、1 处政府官网坐标、1 处乡镇级估算、1 处政府公布坐标格式有误（勿用）；
    - 地方志 OCR 待跑 10 本 / 1551 页（`research_private/ocr_todo.py`）；
    - `titleEn` 缺 368 条、`descriptionEn` 缺 384 条（共 550 条事件）；人物 `nameEn` / `summaryEn` 已齐。
