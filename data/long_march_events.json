@@ -490,7 +490,7 @@
       "author": "游戏《长征 1934-1936》文本",
       "year": "—",
       "mediaType": "数据库",
-      "usageCount": 72
+      "usageCount": 69
     },
     {
       "id": "src_wxyj_dswxyjy",
@@ -1628,6 +1628,43 @@
       "note": "官方党史逐字在线全文。站点版权声明要求书面许可不得引用复制；只取事实要素＋短引核验，不转载原文。",
       "sourceType": "authoritative",
       "usageCount": 1
+    },
+    {
+      "id": "src_gsds_sgb_tw_1933",
+      "title": "1933年3月8日，中共陕甘边区特委、陕甘边区特委军事委员会成立",
+      "publisher": "甘肃省红色纪念馆（甘肃党史网）·甘肃党史上的今天",
+      "url": "http://gsds.gov.cn/gsshsjng/gsdssdjt/20190308/1901228607078f.htm",
+      "note": "用于陕甘边特委成立日期（1933-03-08）、特委书记金理科、军委书记习仲勋。",
+      "sourceType": "authoritative",
+      "author": "刘斌",
+      "pubDate": "2026-03-08",
+      "mediaType": "网页",
+      "accessed": "2026-12-28",
+      "usageCount": 1
+    },
+    {
+      "id": "src_yinchuan_ds_sgb_2017",
+      "title": "陕甘边区革命委员会在照金的重建及其历史地位",
+      "publisher": "银川党史网（中共银川市委党史研究室）",
+      "url": "https://dsyjs.yinchuan.gov.cn/dsyj/dstd/201710/t20171030_536743.htm",
+      "note": "用于 1933-04-05 陕甘边区工农兵代表大会在照金薛家寨召开、革命委员会重建（周冬至主席、习仲勋副主席）及下属机构。",
+      "sourceType": "authoritative",
+      "pubDate": "2017-10-30",
+      "mediaType": "网页",
+      "accessed": "2026-12-28",
+      "usageCount": 1
+    },
+    {
+      "id": "src_cac_hongjun_hunan_2016",
+      "title": "红军长征在湖南大事纪实：万里征程从此始",
+      "publisher": "中央网络安全和信息化委员会办公室（转《湖南日报》）",
+      "url": "https://www.cac.gov.cn/2016-08/22/c_1119423264.htm",
+      "note": "用于红六军团 1934-08-07 从江西遂川横石出发、8-11 中午抵达桂东寨前圩、8-12 寨前圩河滩誓师大会并成立红六军团领导机关。",
+      "sourceType": "authoritative",
+      "pubDate": "2016-08-22",
+      "mediaType": "网页",
+      "accessed": "2026-12-28",
+      "usageCount": 1
     }
   ],
   "subjects": [
@@ -2280,15 +2317,15 @@
     },
     {
       "id": "steam_sg_19330301_0f21f603",
-      "date": "1933-03-01",
-      "displayDate": "1933-03-01",
-      "datePrecision": "month",
+      "date": "1933-03-08",
+      "displayDate": "1933-03-08",
+      "datePrecision": "day",
       "sequence": 9002,
       "forceId": "shaanbei_red",
       "layer": "spark_march",
       "type": "行军",
-      "title": "陕甘红军成立陕甘边特委",
-      "description": "1933年3月，陕甘红军在陕西耀县照金一带成立陕甘边特委。",
+      "title": "中共陕甘边区特委在照金成立",
+      "description": "1933年3月8日，根据中共陕西省委关于建立强有力的党组织的指示，中共陕甘边区特委、陕甘边区特委军事委员会在陕西照金成立，金理科任特委书记，习仲勋任军委书记并兼任共青团书记。",
       "location": {
         "name": "陕西耀县照金",
         "coordinates": [
@@ -2297,15 +2334,15 @@
         ]
       },
       "participants": [
-        "陕甘红军",
-        "习仲勋",
-        "金理科"
+        "金理科",
+        "习仲勋"
       ],
       "importance": 3,
       "sourceIds": [
-        "src_steam_longmarch_1934_1936"
+        "src_gsds_sgb_tw_1933"
       ],
-      "certainty": "low"
+      "certainty": "high",
+      "notes": "由原游戏文本线索升级：原 low 线索「陕甘红军成立陕甘边特委」日期只到月，本条据甘肃党史网〈党史上的今天〉定为 3 月 8 日，并补入特委书记金理科、军委书记习仲勋。"
     },
     {
       "id": "ev_qy_193304",
@@ -2342,8 +2379,8 @@
       "forceId": "shaanbei_red",
       "layer": "spark_march",
       "type": "战斗",
-      "title": "陕甘红军成立了陕甘边革命委员会",
-      "description": "1933年4月5日，陕甘红军在陕西耀县照金一带成立了陕甘边革命委员会。",
+      "title": "陕甘边区工农兵代表大会召开，陕甘边区革命委员会在照金重建",
+      "description": "1933年4月5日，陕甘边区工农兵代表大会在照金薛家寨召开，经民主选举再次成立陕甘边区革命委员会，雇农周冬至当选主席、习仲勋当选副主席；革命委员会下设经济、粮食、文化教育、内务、土地、肃反等委员会及赤卫军总指挥部，工作机构驻薛家寨。",
       "location": {
         "name": "陕西耀县照金",
         "coordinates": [
@@ -2358,9 +2395,10 @@
       ],
       "importance": 3,
       "sourceIds": [
-        "src_steam_longmarch_1934_1936"
+        "src_yinchuan_ds_sgb_2017"
       ],
-      "certainty": "low"
+      "certainty": "high",
+      "notes": "由原游戏文本线索升级：原 low 线索「陕甘红军成立了陕甘边革命委员会」一句话，本条据银川党史网《陕甘边区革命委员会在照金的重建及其历史地位》补入会议地点（薛家寨）、选举结果与下属机构。"
     },
     {
       "id": "steam_sg_19330501_ca6bb3b9",
@@ -2902,8 +2940,8 @@
       "forceId": "red_second",
       "layer": "march",
       "type": "行军",
-      "title": "红二、红六军团到达湖南桂东县城以南寨前圩",
-      "description": "1934年8月11日，红二、红六军团在湖南桂东寨前圩一带到达湖南桂东县城以南寨前圩。",
+      "title": "红六军团抵达湖南桂东寨前圩",
+      "description": "1934年8月7日，红六军团9700余名将士从江西遂川横石出发，8月11日中午抵达湖南桂东寨前圩；8月12日在寨前圩河滩召开连以上干部会议，庆祝突围胜利、誓师西征，并宣布成立红六军团领导机关。",
       "location": {
         "name": "湖南桂东寨前圩",
         "coordinates": [
@@ -2912,13 +2950,17 @@
         ]
       },
       "participants": [
-        "红二、红六军团"
+        "红六军团",
+        "任弼时",
+        "萧克",
+        "王震"
       ],
       "importance": 2,
       "sourceIds": [
-        "src_steam_longmarch_1934_1936"
+        "src_cac_hongjun_hunan_2016"
       ],
-      "certainty": "low"
+      "certainty": "high",
+      "notes": "由原游戏文本线索升级并校正：原线索作「红二、红六军团到达…」，据中央网信办转《湖南日报》〈红军长征在湖南大事纪实〉，1934 年 8 月 11 日抵达寨前圩的是红六军团（红二军团当时在湘西，两军 10 月 24 日才在木黄会师）。"
     },
     {
       "id": "steam_r2_19340820_01d11e34",

@@ -80,6 +80,12 @@ python tools/browser_gate.py
 - `explore.html` 改为跳转页（`museum.html#enter`，照 `index.html` 的写法）；`js/explore.js`、`css/explore.css`、`tests/baselines/explore.png`、`tests/baselines/explore-linux.png` 删除；`tools/check_project.py`、`tests/test_frontend_modules.py`、`tools/browser_gate.py`（PAGES 4 页，结束行改成 `len(PAGES)`）同步去掉 explore；`css/shell.css` 去掉 `.ex-card-*` / `.ex-footer` 规则；README、`docs/architecture.md` 更新。
 - 远端清理：删除已合并的 `origin/chore/ai-native-provenance-gates`（PR #1 已合并）；仓库 description 补为「红飘带项目 · 长征数字博物馆：静态数字历史与数字策展原型（550 条史实事件、150 位人物，数据表 → JSON 生成）」。
 
+## 2026-12-28 update — 3 条游戏线索补独立党史源（v60）
+
+- `data_edit/sources.csv` 新增 3 条 `authoritative`：`src_gsds_sgb_tw_1933`（甘肃党史网〈1933年3月8日，中共陕甘边区特委、陕甘边区特委军事委员会成立〉）、`src_yinchuan_ds_sgb_2017`（银川党史网〈陕甘边区革命委员会在照金的重建及其历史地位〉）、`src_cac_hongjun_hunan_2016`（中央网信办转《湖南日报》〈红军长征在湖南大事纪实〉）。
+- 3 条 `certainty=low` 事件升级为 `high`（`data_edit/events.csv`，sourceIds 改为上述独立源，notes 记「由原游戏文本线索升级」）：`steam_sg_19330301_0f21f603` 定为 1933-03-08「中共陕甘边区特委在照金成立」（金理科、习仲勋）；`steam_sg_19330405_a46bd176`「陕甘边区工农兵代表大会召开，陕甘边区革命委员会在照金重建」（薛家寨，周冬至、习仲勋）；`steam_r2_19340811_ce75b747` 校正为「红六军团抵达湖南桂东寨前圩」（原线索误作「红二、红六军团」；红二军团当时在湘西，两军 10 月 24 日才在木黄会师）。
+- 计数：sources 135→138、high 288→291、game-only low 72→69；`STATUS.md` 同步。`pipeline.py`、`check_project.py`、23 个单元测试全过。
+
 ## Older update entries
 
 - `docs/history/HANDOFF-v30-v54.md` — 2026-11-22 to 2026-12-16 update notes (v30–v54).
