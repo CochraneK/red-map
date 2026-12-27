@@ -66,6 +66,13 @@ python tools/browser_gate.py
 - `tools/browser_gate.py`: the local gate server gzips `.html/.css/.js/.json/.svg/.txt/.md/.geojson` (as GitHub Pages does); the museum interaction probes scroll to `#catalog` / `#martyrs` and wait for the lazy hall before clicking. `check_force_history()` unchanged.
 - Gate on this machine: Lighthouse perf 0.81–0.93 (≥0.75), acc 0.96 (≥0.90), LCP 3.1–3.2 s (≤4 s), CLS 0; axe, visual diff, URL history and mobile green. No data/source/coordinate/certainty changes beyond the hero image file reference; `PROVENANCE_STATUS.md` unchanged.
 
+## 2026-12-28 update — v58 merged and live; Linux visual baselines (PR #2)
+
+- PR #2 (v34–v58) merged into `main` by rebase; Pages deployed v58: online `data/long_march_events.json` has 550 events (was 524), `museum.html` carries `#curatorial-map`.
+- Cloud Quality run green on the PR head and on `main`: check_project, 23 unit tests, research coverage, browser gate with `Lighthouse: perf=0.94 acc=0.96 LCP=3.0s CLS=0.000`.
+- `tools/browser_gate.py`: `BASELINE_SUFFIX = "-linux" if sys.platform.startswith("linux") else ""` — baseline files are per platform (`<name>.png` local Windows/Edge, `<name>-linux.png` CI).
+- `.github/workflows/baselines.yml`: `workflow_dispatch` or the `baselines` label on a PR; runs `python tools/browser_gate.py --update --no-lighthouse` with `CI: ""` on ubuntu-latest and uploads `tests/baselines/*.png` as artifact `baselines-linux`; commit the `*-linux.png` files. The first cloud gate failure was only `explore: 视觉回归差异 4.91% > 0.5%` (Windows font vs Noto Sans CJK); the tolerance was not raised.
+
 ## Older update entries
 
 - `docs/history/HANDOFF-v30-v54.md` — 2026-11-22 to 2026-12-16 update notes (v30–v54).
