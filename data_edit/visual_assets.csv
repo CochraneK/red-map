@@ -1,6 +1,6 @@
 ﻿enabled,id,targetType,targetId,title,alt,imageUrl,imagePageUrl,credit,license,sort
-TRUE,vis_hero_red_map_final,hero,museum,红飘带项目运行截图,长征路线动态地图运行到最后进度的截图,docs/readme-home.png,,红飘带项目本地运行截图,project asset,10
-TRUE,vis_ex_route_map,exhibit,ex_route_map,红飘带项目动态路线截图,红飘带项目交互地图运行截图,docs/readme-home.png,,红飘带项目本地运行截图,project asset,20
+TRUE,vis_hero_red_map_final,hero,museum,红飘带项目运行截图,长征路线动态地图运行到最后进度的截图,docs/readme-home.webp,,红飘带项目本地运行截图,project asset,10
+TRUE,vis_ex_route_map,exhibit,ex_route_map,红飘带项目动态路线截图,红飘带项目交互地图运行截图,docs/readme-home.webp,,红飘带项目本地运行截图,project asset,20
 TRUE,vis_event_yudu,event,rf_19341017_yudu,于都第一渡口,中央红军长征第一渡口纪念园,docs/assets/visuals/vis_event_yudu.jpg,https://commons.wikimedia.org/wiki/File:Yudu_Zhongyang_Hongjun_Changzheng_Diyi_Dukou_2014.05.30_11-12-33.jpg,Zhangzhugang / Wikimedia Commons,CC BY-SA 3.0,30
 TRUE,vis_event_zunyi,event,rf_19350115_zunyi_meeting,遵义会议旧址,遵义会议旧址建筑,docs/assets/visuals/vis_event_zunyi.jpg,https://commons.wikimedia.org/wiki/File:Site_of_Zunyi_Conference_(20180220101816).jpg,N509FZ / Wikimedia Commons,CC BY-SA 4.0,40
 TRUE,vis_event_luding,event,rf_19350529_luding_bridge,泸定桥,大渡河上的泸定桥,docs/assets/visuals/vis_event_luding.jpg,https://commons.wikimedia.org/wiki/File:Luding_Bridge_over_the_Dadu_River%2C_in_Luding_County%2C_Sichuan%2C_China%2C_2018.jpg,Huangdan2060 / Wikimedia Commons,CC0,50

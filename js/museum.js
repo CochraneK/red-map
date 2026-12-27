@@ -45,6 +45,36 @@ function initNewLongmarchImageFallback() {
 
 document.addEventListener('DOMContentLoaded', initMuseum);
 initNewLongmarchImageFallback();
+initDeferredMap();
+
+/* 路线地图 iframe 推迟到路线展板接近视口再加载：首屏不再重复拉取 1.2MB 数据与 Leaflet（v58 性能） */
+function initDeferredMap() {
+  const frame = document.querySelector('.live-map-panel iframe[data-src]');
+  if (!frame) return;
+  const load = () => {
+    if (frame.getAttribute('src')) return;
+    frame.setAttribute('src', frame.dataset.src);
+  };
+  if (!('IntersectionObserver' in window)) { load(); return; }
+  // 观察 section（content-visibility:auto 下自身盒子仍有布局），屏外子元素拿不到可靠交叉信息
+  const target = frame.closest('section') || frame;
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) { load(); observer.disconnect(); }
+  }, { rootMargin: '200px 0px' });
+  observer.observe(target);
+}
+
+/* 展厅接近视口时才渲染（v58 性能）：首屏只渲染路线展板，其余展厅滚动到附近再生成 DOM */
+function renderSectionWhenNear(sectionId, render) {
+  const section = document.getElementById(sectionId);
+  if (!section || !('IntersectionObserver' in window)) { render(); return; }
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    render();
+  }, { rootMargin: '60% 0px' });
+  observer.observe(section);
+}
 
 async function initMuseum() {
   try {
@@ -82,17 +112,18 @@ async function initMuseum() {
     applyHeroVisual();
     renderMetrics();
     renderHallNav();
-    renderCuratorialLanes();
     renderRouteExhibit();
-    renderModuleCatalog();
-    renderMartyrWall();
-    renderPersonBrowser();
-    renderCostLedger();
-    renderTurningPoints();
-    renderPlaces();
-    renderArchive();
-    renderMethod();
-    renderMemorial();
+    // 首屏以下的展厅接近视口才渲染：一次把 550 事件 / 150 人物 / 135 来源全渲染要占主线程 1s+（v58 性能）
+    renderSectionWhenNear('curatorial-map', renderCuratorialLanes);
+    renderSectionWhenNear('catalog', renderModuleCatalog);
+    renderSectionWhenNear('martyrs', renderMartyrWall);
+    renderSectionWhenNear('persons', renderPersonBrowser);
+    renderSectionWhenNear('costs', renderCostLedger);
+    renderSectionWhenNear('turning_points', renderTurningPoints);
+    renderSectionWhenNear('places', renderPlaces);
+    renderSectionWhenNear('archive', renderArchive);
+    renderSectionWhenNear('method', renderMethod);
+    renderSectionWhenNear('memorial', renderMemorial);
     bindImageFallbacks();
     bindImageLightbox();
     bindGlobalActions();
@@ -1152,9 +1183,13 @@ function imageFigure(visual, className = 'museum-image') {
 }
 
 function bindImageFallbacks() {
-  document.querySelectorAll('.museum-image img').forEach(img => {
-    img.addEventListener('error', () => img.closest('.museum-image')?.classList.add('image-failed'), { once: true });
-  });
+  if (bindImageFallbacks.bound) return;
+  bindImageFallbacks.bound = true;
+  // 捕获阶段委托：懒渲染出来的图片也适用，不必每次重绘后重新绑定。
+  document.addEventListener('error', event => {
+    const img = event.target;
+    if (img && img.tagName === 'IMG') img.closest('.museum-image')?.classList.add('image-failed');
+  }, true);
 }
 
 let lightboxLastFocused = null;

@@ -10,6 +10,7 @@
 """
 import argparse
 import functools
+import gzip
 import http.server
 import json
 import os
@@ -50,8 +51,33 @@ MASK_REGIONS = {
 }
 
 
+# GitHub Pages 对 HTML/CSS/JS/JSON 返回 gzip；本地门禁服务器同样压缩，性能预算测到的才是用户拿到的字节
+GZIP_TYPES = (".html", ".css", ".js", ".json", ".svg", ".txt", ".md", ".geojson")
+
+
+class GateRequestHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):  # 静默请求日志，门禁输出只留结论
+        pass
+
+    def do_GET(self):
+        path = self.translate_path(self.path)
+        if (os.path.isfile(path) and path.endswith(GZIP_TYPES)
+                and "gzip" in self.headers.get("Accept-Encoding", "")):
+            body = gzip.compress(Path(path).read_bytes(), compresslevel=6)
+            self.send_response(200)
+            self.send_header("Content-Type", self.guess_type(path))
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+            return
+        super().do_GET()
+
+
 def start_server():
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
+    handler = functools.partial(GateRequestHandler, directory=str(ROOT))
     httpd = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -537,6 +563,8 @@ def run(update=False, no_lighthouse=False):
         museum.on('pageerror', lambda e: failures.append(f'museum-interaction: {e}'))
         try:
             museum.goto(f'{base_url}/museum.html', wait_until='domcontentloaded')
+            # 展厅是懒渲染的（v58：content-visibility + 接近视口才渲染），先滚到目标展厅再等它出现
+            museum.locator('#catalog').scroll_into_view_if_needed()
             museum.wait_for_function(
                 "() => document.querySelectorAll('#catalog-grid [data-catalog-person] .cite-btn').length > 0",
                 timeout=15000)
@@ -560,6 +588,10 @@ def run(update=False, no_lighthouse=False):
             museum.wait_for_timeout(200)
             if museum.evaluate("() => window.__cardJumps") != 0:
                 failures.append('museum: 键盘激活“复制引用”被人物卡劫持跳转')
+            museum.locator('#martyrs').scroll_into_view_if_needed()
+            museum.wait_for_function(
+                "() => document.querySelectorAll('#portrait-wall [data-person-jump] [data-lightbox-src]').length > 0",
+                timeout=15000)
             wall_img = museum.locator('#portrait-wall [data-person-jump] [data-lightbox-src]').first
             if wall_img.count():
                 wall_img.scroll_into_view_if_needed()

@@ -12,7 +12,7 @@
   --blue: #365f88;
   --slate: #222825;
   --shadow: 0 18px 48px rgba(30, 34, 30, .14);
-  --museum-hero-image: url("../docs/readme-home.png");
+  --museum-hero-image: url("../docs/readme-home.webp");
 }
 
 * { box-sizing: border-box; }
@@ -63,6 +63,12 @@ a { color: inherit; }
 .hero-copy { max-width: 650px; margin: 22px 0 0; color: rgba(255,248,238,.84); font-size: 17px; line-height: 1.8; }
 .hero-actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
 .hero-actions a { text-decoration: none; padding: 10px 14px; border-radius: 999px; background: rgba(255,250,240,.92); color: #1f211f; font-weight: 800; font-size: 13px; }
+
+/* 首屏以下的展厅在屏外不参与布局，滚动接近时才渲染；高度用估计值占位（v58 性能） */
+#route, #curatorial-map, #catalog, #martyrs, #persons, #costs, #turning_points, #places, #archive, #method, #memorial {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
 
 .overview-band { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); background: var(--paper); }
 .metric { padding: 22px 28px; border-right: 1px solid var(--line); }
@@ -243,7 +249,14 @@ a { color: inherit; }
 .method-step h3 { margin: 10px 0 8px; font-size: 19px; }
 .method-step p { margin: 0; color: var(--muted); line-height: 1.65; font-size: 13px; }
 
-.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); color: var(--ink); z-index: 100; transition: opacity .25s; }
+/* 加载提示不再盖住首屏：首屏静态内容先画出来，数据到了再填展厅（v58 性能） */
+.loading {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  max-width: min(90vw, 420px); padding: 9px 16px; border-radius: 999px;
+  background: rgba(25, 29, 26, .92); color: #fff7ec; text-align: center;
+  font-size: 13px; line-height: 1.45; box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+  z-index: 100; transition: opacity .25s;
+}
 .loading.hidden { opacity: 0; pointer-events: none; }
 
 .image-lightbox {
@@ -303,7 +316,7 @@ a { color: inherit; }
 .new-longmarch-hall { background: linear-gradient(135deg, #7f1618 0%, #a8282b 55%, #6f1617 100%); color: #fff6ec; }
 .new-longmarch-hall .eyebrow { color: #f0c98a; }
 .new-longmarch-hall .section-heading h2 { color: #fff8ee; }
-.new-longmarch-panel { max-width: 900px; }
+.new-longmarch-panel { max-width: 900px; content-visibility: auto; contain-intrinsic-size: auto 1800px; }
 .new-longmarch-quote { margin: 0 0 18px; padding-left: 18px; border-left: 4px solid #f0c98a; font-size: clamp(20px, 2.6vw, 30px); font-weight: 800; line-height: 1.5; letter-spacing: 1px; }
 .new-longmarch-cite { margin: -8px 0 16px; font-size: 12px; color: #f0c98a; }
 .new-longmarch-cite a { color: #ffe0a8; text-decoration: underline; }
