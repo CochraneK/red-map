@@ -6,12 +6,16 @@ name: Visual baselines (Linux)
 # 跑完从运行页下载 artifact baselines-linux，把 *-linux.png 提交进 tests/baselines/。
 on:
   workflow_dispatch:
+  # 默认分支还没有本文件时 workflow_dispatch 不可用；给 PR 打上 baselines 标签即可在 PR 头上跑
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: read
 
 jobs:
   baselines:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'baselines'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
