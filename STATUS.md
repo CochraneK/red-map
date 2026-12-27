@@ -5,7 +5,7 @@
 
 ## 现在是什么（2026-12-28）
 
-- 版本：**v60**（2026-12-28，数据：3 条游戏线索补独立党史源并升级为 high，PR #4 待合并），线上 Pages 仍是 v59（550 events）。v59（2026-12-28，入口收敛：explore 并进首页、导航去掉「从这里进入」）。
+- 版本：**v60**（2026-12-28，数据：3 条游戏线索补独立党史源并升级为 high，PR #4 已合并、Pages 已上线，550 events）。v59（2026-12-28，入口收敛：explore 并进首页、导航去掉「从这里进入」）。
 - 形态：静态数字历史 / 数字策展原型。`museum.html` 是唯一首页（`index.html` 跳转过去），`map.html` 是第二视图，`museum-immersive.html` 是长征长卷，`index-en.html` 落到 `map.html?lang=en`；原 `explore.html` 的「从这里进入」已并入博物馆首页 `#enter` 展厅（四组链接清单），旧地址跳到 `museum.html#enter`；`admin/index.html` 是本地数据编辑器，不对外。
 - 数据：12 subjects / 138 sources / 550 enabled events / 150 persons / 10 halls / 99 visuals / 384 gazetteer（55 条消歧）/ 15 variant groups；291 条 high 记录、69 条 game-only low 记录、48 条 review ledger 决策（本地私有）。
 - 生成链：`data_edit/*.csv` → `python tools/pipeline.py` → `data/long_march_events.json`（确定性，可复现）。
