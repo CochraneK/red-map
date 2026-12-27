@@ -23,7 +23,7 @@
 1. 数据缺口（都要外部史料或批量作业，不是代码改动）：
    - 37 条 `certainty=low` 事件全部只挂了游戏文本源 `src_steam_longmarch_1934_1936`，升 certainty 需逐条找到独立来源（v60 已升级 3 条：陕甘边特委成立、陕甘边区革命委员会重建、红六军团抵寨前圩）；
    - 敌军 / 纪念设施坐标：16 处纪念设施里 13 处 POI 精确定位、1 处政府官网坐标、1 处乡镇级估算、1 处政府公布坐标格式有误（勿用）；
-   - 地方志 OCR 待跑 6 本 / 1496 页（`research_private/ocr_todo.py`；已跑 4 本小册 55 页，另有 zhanyu_no60 26 页）；
+   - 地方志 OCR 待跑 5 本 / 1414 页（`research_private/ocr_todo.py`；已跑 5 本 137 页，含 zhanyu_no60 26 页）；
    - `titleEn` 缺 368 条、`descriptionEn` 缺 384 条（共 550 条事件）；人物 `nameEn` / `summaryEn` 已齐。
    - 外部图片逐文件许可已在 v32 结清（见 `PROVENANCE_STATUS.md`），不在此列。
 
