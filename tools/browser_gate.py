@@ -6,7 +6,7 @@
     python tools/browser_gate.py --no-lighthouse  # 跳过 Lighthouse（本机无依赖时）
 
 依赖：playwright；截图比对用 Pillow；Lighthouse 用 Node npx lighthouse（可选，缺则 WARN）。
-截图基线 tests/baselines/；动态区域（地图瓦片/时间轴）通过 mask 屏蔽，避免误报。
+截图基线 tests/baselines/（按平台：<name>.png 本机，<name>-linux.png Linux/CI）；动态区域（地图瓦片/时间轴）通过 mask 屏蔽，避免误报。
 """
 import argparse
 import functools
@@ -25,6 +25,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES = ROOT / "tests" / "baselines"
+# 截图基线按平台分开：Linux CI 的字体栅格（Noto Sans CJK）与 Windows 本机（微软雅黑）不同，
+# 一张基线跨平台比对只会互相误报。本机 Windows 用 <name>.png；Linux 用 <name>-linux.png，
+# 由 .github/workflows/baselines.yml 在 GitHub 的 ubuntu runner 上重拍（环境与 Quality 一致）。
+BASELINE_SUFFIX = "-linux" if sys.platform.startswith("linux") else ""
 PAGES = [
     ("museum", "museum.html", 1440, 900),
     ("explore", "explore.html", 1440, 900),
@@ -343,7 +347,7 @@ def run(update=False, no_lighthouse=False):
                     warnings.append(f"{name}: 底图瓦片未加载（网络/瓦片端点）；请人工确认不是空白地图")
             # 截图回归：先存当前，再与基线比对
             current = page.screenshot()
-            baseline = BASELINES / f"{name}.png"
+            baseline = BASELINES / f"{name}{BASELINE_SUFFIX}.png"
             if update:
                 baseline.write_bytes(current)
             elif not baseline.is_file():
