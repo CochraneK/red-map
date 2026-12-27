@@ -1,7 +1,7 @@
 /* ============================================================
    shell.css — 全站共享设计层（最后加载）
    统一 token、导航、跳过链接、焦点可见、减弱动效。
-   页面专属样式在各自的 style.css / museum.css / explore.css / scroll.css。
+   页面专属样式在各自的 style.css / museum.css / scroll.css。
    ============================================================ */
 
 :root {
@@ -218,15 +218,6 @@ body .person-list button.active small {
 body.page-museum .cost-hall .eyebrow {
   color: #e6c88a;
 }
-/* explore 卡片按 force 颜色上色，浅色系在纸背景上不合格 */
-body .ex-card-kicker,
-body .ex-card-cta {
-  color: #8a3a12;
-}
-body .ex-footer p {
-  color: #56524a;
-}
-
 /* ---------- 减弱动效：WCAG 2.2.2 / 2.3.3 的全局开关 ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

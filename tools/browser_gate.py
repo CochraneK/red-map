@@ -31,7 +31,6 @@ BASELINES = ROOT / "tests" / "baselines"
 BASELINE_SUFFIX = "-linux" if sys.platform.startswith("linux") else ""
 PAGES = [
     ("museum", "museum.html", 1440, 900),
-    ("explore", "explore.html", 1440, 900),
     ("map", "map.html", 1440, 900),
     ("immersive", "museum-immersive.html", 1440, 900),
     # index-en.html is a thin entry that must land on map.html?lang=en;
@@ -653,7 +652,7 @@ def run(update=False, no_lighthouse=False):
         for f in failures:
             print(" -", f)
         return 1
-    print("BROWSER GATE OK: 5 pages, axe full WCAG, visual diff, URL back, mobile, perf budget")
+    print(f"BROWSER GATE OK: {len(PAGES)} pages, axe full WCAG, visual diff, URL back, mobile, perf budget")
     return 0
 
 

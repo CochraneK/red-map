@@ -35,7 +35,7 @@ python tools/check_project.py
 - **会师红旗特效**：凡涉及会师的事件，地图上会浮现红旗，经过淡入、轻微抖动、静止、淡出后继续播放。
 - **统一军团颜色**：每一路线固定颜色，人物、战役、会议、牺牲等事件都继承所在路线颜色。
 - **下属部队展示**：右侧路线面板展示各路红军下属部队，采用小型标签，不额外设置勾选项。
-- **首页即博物馆**：`index.html` 直接进入 `museum.html`；`map.html` 互动路线地图、`index-en.html` 英文路线页、`museum-immersive.html` 长征长卷均保留。另有一个「从这里进入」入口 `explore.html`（按人物/部队/地点/事件四类问题切入，深链到博物馆或地图），已接入全站导航。
+- **首页即博物馆**：`index.html` 直接进入 `museum.html`；`map.html` 互动路线地图、`index-en.html` 英文路线页、`museum-immersive.html` 长征长卷均保留。博物馆首页内有一个「从这里进入」展厅（`#enter`，按人物/部队/地点/事件四类问题切入，深链到博物馆或地图）；旧的 `explore.html` 已改为跳到 `museum.html#enter`。
 - **手机端极简模式**：手机端只保留地图与底部播放条，避免卡片遮挡地图。
 - **全局时间播放与动态统计**：底部时间轴按事件时间推进；参征、损失、歼俘敌、里程等统计按当前进度实时更新，约数与明确数字分开说明。
 - **诗句落到现场**：《七律·长征》相关诗句随事件在详情卡中呈现，并触发地图叙事横幅（数据层 `poem` 字段，9 条）。
@@ -225,19 +225,17 @@ python tools\check_project.py
 ├── index-en.html                 # 英文入口（落到 map.html?lang=en）
 ├── museum.html                   # 数字博物馆（首页）
 ├── museum-immersive.html         # 长征长卷（无 WebGL 的叙事滚动）
-├── explore.html                  # 「从这里进入」四类问题入口
+├── explore.html                  # 旧「从这里进入」入口，已跳转到 museum.html#enter
 ├── css/shell.css                 # 全站导航/外壳样式
 ├── css/style.css                 # 地图页样式
 ├── css/museum.css                # 数字博物馆样式
 ├── css/scroll.css                # 长征长卷样式（叙事滚动，无 WebGL）
-├── css/explore.css               # explore 入口样式
 ├── js/shell.js                   # 全站外壳脚本（导航/减弱动效）
 ├── js/shared.js                  # 共享转义/数字/安全链接小工具
 ├── js/map-state.js               # 地图范围与筛选规则的纯函数
 ├── js/app.js                     # 地图页交互逻辑
 ├── js/museum.js                  # 数字博物馆交互逻辑
 ├── js/scroll.js                  # 长征长卷交互（进度轨/淡入/名字墙）
-├── js/explore.js                 # explore 入口交互
 ├── data/long_march_events.json   # 前台读取的数据文件（生成产物）
 ├── data_edit/                    # 人工维护表格（唯一可编辑数据层）
 ├── admin/                        # 本地数据编辑器

@@ -390,14 +390,12 @@ def check_required_files() -> None:
         "css/shell.css",
         "css/museum.css",
         "css/scroll.css",
-        "css/explore.css",
         "js/shared.js",
         "js/map-state.js",
         "js/app.js",
         "js/shell.js",
         "js/museum.js",
         "js/scroll.js",
-        "js/explore.js",
         "admin/index.html", "admin/admin.js", "admin/admin.css",
         "vendor/leaflet.js", "vendor/leaflet.css", "vendor/leaflet.polylineDecorator.min.js",
         "vendor/axe.min.js", "data/memorial_sites.geojson",
@@ -530,7 +528,6 @@ def check_js_syntax() -> None:
         "js/shell.js",
         "js/museum.js",
         "js/scroll.js",
-        "js/explore.js",
         "js/immersive.js",  # archived 3D hall, kept for reference; must stay valid JS
         "admin/admin.js",
     ):
